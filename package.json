@@ -1,0 +1,8 @@
+{
+  "name": "japan-real-estate-trends",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests_js/*.test.mjs"
+  }
+}
