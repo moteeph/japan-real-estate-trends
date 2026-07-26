@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Historical condominium transaction trends for Tokyo and Osaka from official MLIT data.">
+    <title>Machi Metrics — Japan condominium trends</title>
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://tile.openstreetmap.org">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ3ynhG5QZrjMZTx2laVr41NqB6U77M=" crossorigin="">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to analysis</a>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Machi Metrics home">Machi <span>Metrics</span></a>
+      <p class="source-stamp"><span class="pulse" aria-hidden="true"></span> Official MLIT data · Quarterly</p>
+    </header>
+
+    <main id="workspace">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Historical visualization</p>
+          <h1 id="page-title">Condominium price signals,<br>one market at a time.</h1>
+        </div>
+        <p class="hero-copy">Explore anonymized existing-condominium transactions across Tokyo / 東京 and Osaka / 大阪. Filters apply to every view; the two markets are never combined or compared.</p>
+      </section>
+
+      <section class="filter-shell" aria-labelledby="filter-title">
+        <div class="filter-heading">
+          <div>
+            <p class="section-index">01 / Define the market</p>
+            <h2 id="filter-title">Active filters</h2>
+          </div>
+          <button id="reset-filters" class="text-button" type="button">Reset filters</button>
+        </div>
+        <form id="filters" class="filters" aria-describedby="filter-help">
+          <label>
+            <span>Region</span>
+            <select id="region-select" name="region"></select>
+          </label>
+          <label>
+            <span>Ward</span>
+            <select id="municipality-select" name="municipality"></select>
+          </label>
+          <label>
+            <span>From quarter</span>
+            <select id="period-start" name="periodStart"></select>
+          </label>
+          <label>
+            <span>To quarter</span>
+            <select id="period-end" name="periodEnd"></select>
+          </label>
+          <fieldset>
+            <legend>Floor area (m²)</legend>
+            <div class="range-pair">
+              <label><span class="sr-only">Minimum floor area</span><input id="area-min" name="areaMin" type="number" min="0" step="5"></label>
+              <span>to</span>
+              <label><span class="sr-only">Maximum floor area</span><input id="area-max" name="areaMax" type="number" min="0" step="5"></label>
+            </div>
+          </fieldset>
+          <fieldset class="walk-control">
+            <legend>Station walk (min)</legend>
+            <div class="range-pair">
+              <label><span class="sr-only">Minimum station walk</span><input id="walk-min" name="walkMin" type="number" min="0" step="1"></label>
+              <span>to</span>
+              <label><span class="sr-only">Maximum station walk</span><input id="walk-max" name="walkMax" type="number" min="0" step="1"></label>
+            </div>
+          </fieldset>
+          <fieldset class="age-control">
+            <legend>Building age (years)</legend>
+            <div class="range-pair">
+              <label><span class="sr-only">Minimum building age</span><input id="age-min" name="ageMin" type="number" min="0" step="1"></label>
+              <span>to</span>
+              <label><span class="sr-only">Maximum building age</span><input id="age-max" name="ageMax" type="number" min="0" step="1"></label>
+            </div>
+          </fieldset>
+        </form>
+        <p id="filter-help" class="filter-help">Missing station or building-age values are excluded only when the related range is active.</p>
+      </section>
+
+      <div id="status" class="status" role="status" aria-live="polite">Loading the official data partitions…</div>
+
+      <section class="metrics" aria-label="Filtered market summary">
+        <article><p>Median price / m²</p><strong id="metric-price-sqm">—</strong><span id="metric-price-sqm-note">Filtered transactions</span></article>
+        <article><p>Median transaction</p><strong id="metric-price">—</strong><span>Nominal Japanese yen</span></article>
+        <article><p>Transactions shown</p><strong id="metric-count">—</strong><span id="metric-period">Selected period</span></article>
+        <article><p>Median station walk</p><strong id="metric-walk">—</strong><span id="metric-walk-note">Reported records only</span></article>
+      </section>
+
+      <section class="analysis-grid">
+        <article class="panel trend-panel">
+          <div class="panel-heading">
+            <div><p class="section-index">02 / Time</p><h2>Price history</h2></div>
+            <span id="active-region-label" class="tag">—</span>
+          </div>
+          <p class="panel-subtitle">Quarterly median transaction price per square metre</p>
+          <div id="price-history" class="chart chart-large"></div>
+          <p id="price-history-summary" class="chart-summary"></p>
+        </article>
+
+        <article class="panel map-panel">
+          <div class="panel-heading">
+            <div><p class="section-index">03 / Place</p><h2>Station-area price map</h2></div>
+            <span class="tag">n ≥ 5</span>
+          </div>
+          <p class="panel-subtitle">Nearest-station coordinates; exact property locations are not published</p>
+          <div id="station-map" aria-label="Filtered station-area median price map"></div>
+          <div class="map-legend"><span>Lower price</span><i></i><span>Higher price</span></div>
+        </article>
+      </section>
+
+      <section class="breakdowns" aria-label="Price breakdowns">
+        <article class="panel walk-panel"><div class="panel-heading"><div><p class="section-index">04 / Access</p><h2>By station walk</h2></div></div><div id="walk-chart" class="chart"></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="section-index">05 / Size</p><h2>By floor area</h2></div></div><div id="area-chart" class="chart"></div></article>
+        <article class="panel age-panel"><div class="panel-heading"><div><p class="section-index">06 / Age</p><h2>By building age</h2></div></div><div id="age-chart" class="chart"></div></article>
+      </section>
+
+      <section class="panel ranking-panel">
+        <div class="panel-heading">
+          <div><p class="section-index">07 / Within the market</p><h2>Ward ranking</h2></div>
+          <p>Median price per square metre inside the active region</p>
+        </div>
+        <div id="ward-ranking"></div>
+      </section>
+
+      <section id="methodology" class="methodology" aria-labelledby="methodology-title">
+        <p class="section-index">Methodology</p>
+        <h2 id="methodology-title">Read the signal, keep the limits visible.</h2>
+        <div>
+          <p>Source: <a href="https://www.reinfolib.mlit.go.jp/" rel="noreferrer">MLIT Real Estate Information Library</a>, existing-condominium transactions. Medians reduce the influence of unusually large or small deals.</p>
+          <p id="freshness-note">The newest quarter is provisional because MLIT may revise recent counts as survey responses arrive.</p>
+          <p>Station circles are located at the reported nearest station. They do not identify buildings or exact transaction addresses. Groups below five filtered transactions are hidden.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Machi Metrics</p>
+      <p id="data-timestamp">Data loading…</p>
+    </footer>
+  </body>
+</html>

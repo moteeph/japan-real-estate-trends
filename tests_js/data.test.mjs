@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 import {
   loadManifest,
@@ -52,4 +53,31 @@ test("loadRegion loads only the selected region year partitions", async () => {
     "/owner/repo/data/tokyo/2024.json",
   ]);
   assert.deepEqual(rows.map((row) => row.period), ["2023Q4", "2024Q1"]);
+});
+
+test("application shell exposes the complete filter and visualization contract", async () => {
+  const html = await readFile(
+    new URL("../site/index.html", import.meta.url),
+    "utf8",
+  );
+  const requiredIds = [
+    "region-select",
+    "municipality-select",
+    "period-start",
+    "period-end",
+    "area-min",
+    "area-max",
+    "walk-min",
+    "walk-max",
+    "age-min",
+    "age-max",
+    "price-history",
+    "station-map",
+    "ward-ranking",
+    "status",
+    "methodology",
+  ];
+  for (const id of requiredIds) {
+    assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
+  }
 });
