@@ -84,17 +84,12 @@ REGIONS = {
 
 PUBLISHED_FIELDS = (
     "municipality_code",
-    "municipality_ja",
-    "district_ja",
     "station_ja",
     "walk_minutes",
     "price",
     "area_sqm",
     "price_per_sqm",
-    "building_year",
     "building_age",
-    "year",
-    "quarter",
     "period",
 )
 
@@ -226,6 +221,7 @@ def build_dataset(
         },
         "latest_period": periods[-1],
         "provisional_period": periods[-1],
+        "record_schema": list(PUBLISHED_FIELDS),
         "regions": {
             region: _region_manifest(region, rows)
             for region, rows in sorted(by_region.items())
@@ -242,7 +238,7 @@ def build_dataset(
             by_year: Dict[int, List[dict]] = defaultdict(list)
             for row in rows:
                 by_year[row["year"]].append(
-                    {field: row.get(field) for field in PUBLISHED_FIELDS}
+                    [row.get(field) for field in PUBLISHED_FIELDS]
                 )
             for year, year_rows in by_year.items():
                 _write_json(staged / region / "{}.json".format(year), year_rows)

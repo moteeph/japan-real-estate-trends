@@ -75,8 +75,10 @@ class DatasetBuilderTests(unittest.TestCase):
             )
 
             rows = json.loads((output / "tokyo" / "2024.json").read_text())
-            self.assertEqual(rows[0]["period"], "2024Q2")
-            self.assertNotIn("latitude", rows[0])
+            schema = manifest["record_schema"]
+            self.assertEqual(rows[0][schema.index("period")], "2024Q2")
+            self.assertNotIn("latitude", schema)
+            self.assertNotIn("district_ja", schema)
             self.assertEqual(
                 json.loads((output / "manifest.json").read_text()), manifest
             )

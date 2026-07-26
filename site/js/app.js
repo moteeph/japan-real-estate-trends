@@ -1,6 +1,7 @@
 import {
   bucketSeries,
   filterRows,
+  numericExtent,
   quarterlySeries,
   stationAggregates,
   summarize,
@@ -18,7 +19,7 @@ import { createStationMap } from "./map.js";
 
 const elements = Object.fromEntries(
   [
-    "region-select", "municipality-select", "period-start", "period-end",
+    "region-select", "municipality-select", "station-select", "period-start", "period-end",
     "area-min", "area-max", "walk-min", "walk-max", "age-min", "age-max",
     "reset-filters", "status", "metric-price-sqm", "metric-price",
     "metric-count", "metric-period", "metric-walk", "metric-walk-note",
@@ -74,12 +75,6 @@ function periodOptions(rows) {
 }
 
 
-function range(rows, field, fallback = [0, 0]) {
-  const values = rows.map((row) => row[field]).filter(Number.isFinite);
-  return values.length ? [Math.floor(Math.min(...values)), Math.ceil(Math.max(...values))] : fallback;
-}
-
-
 function setNumberRange(prefix, values) {
   elements[`${prefix}-min`].value = values[0];
   elements[`${prefix}-max`].value = values[1];
@@ -94,10 +89,17 @@ function configureControls() {
       option(municipality.code, `${municipality.name_en} / ${municipality.name_ja}`),
     );
   }
+  const stations = [...new Set(
+    state.rows.map((row) => row.station_ja).filter(Boolean),
+  )].sort((left, right) => left.localeCompare(right, "ja"));
+  elements["station-select"].replaceChildren(
+    option("all", "All stations / 全駅"),
+    ...stations.map((station) => option(station, station)),
+  );
   periodOptions(state.rows);
-  setNumberRange("area", range(state.rows, "area_sqm"));
-  setNumberRange("walk", range(state.rows, "walk_minutes"));
-  setNumberRange("age", range(state.rows, "building_age"));
+  setNumberRange("area", numericExtent(state.rows, "area_sqm"));
+  setNumberRange("walk", numericExtent(state.rows, "walk_minutes"));
+  setNumberRange("age", numericExtent(state.rows, "building_age"));
 
   for (const node of document.querySelectorAll(".walk-control, .walk-panel")) {
     node.hidden = !details.has_walk_data;
@@ -122,6 +124,7 @@ function filters() {
     periodStart: elements["period-start"].value,
     periodEnd: elements["period-end"].value,
     municipality: elements["municipality-select"].value,
+    station: elements["station-select"].value,
     areaMin: numberValue("area-min"),
     areaMax: numberValue("area-max"),
     walkMin: numberValue("walk-min", details.has_walk_data),
@@ -194,6 +197,7 @@ function applyUrlFilters() {
   const parameters = new URLSearchParams(window.location.search);
   const mappings = {
     municipality: "municipality-select",
+    station: "station-select",
     periodStart: "period-start",
     periodEnd: "period-end",
     areaMin: "area-min",

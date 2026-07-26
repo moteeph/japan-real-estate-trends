@@ -15,12 +15,18 @@ if str(ROOT) not in sys.path:
 from pipeline.build import OSAKA_WARDS, TOKYO_WARDS, build_dataset
 from pipeline.mlit import fetch_transactions, read_csv_records
 from pipeline.models import normalize_record
+from pipeline.stations import attach_station_coordinates, read_station_coordinates
 
 
 def _arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--csv", type=Path, help="Official MLIT CSV or ZIP")
+    source.add_argument(
+        "--csv",
+        type=Path,
+        action="append",
+        help="Official MLIT CSV or ZIP; repeat to combine exports",
+    )
     source.add_argument(
         "--api-key-env",
         metavar="NAME",
@@ -28,6 +34,11 @@ def _arguments():
     )
     parser.add_argument("--output", type=Path, default=ROOT / "site" / "data")
     parser.add_argument("--generated-at")
+    parser.add_argument(
+        "--stations",
+        type=Path,
+        help="Official MLIT N02 railway-station GML/GeoJSON ZIP",
+    )
     parser.add_argument("--start-year", type=int)
     parser.add_argument("--end-year", type=int)
     return parser.parse_args()
@@ -37,23 +48,27 @@ def _existing_records(output):
     rows = []
     if not output.exists():
         return rows
+    manifest_path = output / "manifest.json"
+    schema = None
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        schema = manifest.get("record_schema")
     for path in sorted(output.glob("*/*.json")):
         value = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(value, list):
-            rows.extend(value)
+            for row in value:
+                if isinstance(row, list) and isinstance(schema, list):
+                    record = dict(zip(schema, row))
+                elif isinstance(row, dict):
+                    record = row
+                else:
+                    continue
+                period = str(record.get("period", ""))
+                if len(period) == 6 and period[4] == "Q":
+                    record["year"] = int(period[:4])
+                    record["quarter"] = int(period[5])
+                rows.append(record)
     return rows
-
-
-def _record_key(row):
-    return (
-        row.get("municipality_code"),
-        row.get("district_ja"),
-        row.get("station_ja"),
-        row.get("period"),
-        row.get("price"),
-        row.get("area_sqm"),
-        row.get("building_year"),
-    )
 
 
 def _normalized(rows):
@@ -73,7 +88,11 @@ def _from_api(args, now):
     start_year = args.start_year or now.year - 1
     end_year = args.end_year or now.year
     codes = sorted(set(TOKYO_WARDS) | set(OSAKA_WARDS))
-    records = _existing_records(args.output)
+    records = [
+        row
+        for row in _existing_records(args.output)
+        if row.get("year", start_year) < start_year
+    ]
 
     for year in range(start_year, end_year + 1):
         max_quarter = 4
@@ -87,10 +106,7 @@ def _from_api(args, now):
                     )
                 )
 
-    unique = {}
-    for record in records:
-        unique[_record_key(record)] = record
-    return list(unique.values())
+    return records
 
 
 def main():
@@ -99,9 +115,30 @@ def main():
     generated_at = args.generated_at or now.isoformat(timespec="seconds")
 
     if args.csv:
-        records = _normalized(read_csv_records(args.csv))
+        records = []
+        for source in args.csv:
+            records.extend(_normalized(read_csv_records(source)))
     else:
         records = _from_api(args, now)
+
+    if args.stations:
+        tokyo = read_station_coordinates(args.stations, "tokyo")
+        osaka = read_station_coordinates(args.stations, "osaka")
+        records = attach_station_coordinates(
+            [
+                row
+                for row in records
+                if row.get("municipality_code") in TOKYO_WARDS
+            ],
+            tokyo,
+        ) + attach_station_coordinates(
+            [
+                row
+                for row in records
+                if row.get("municipality_code") in OSAKA_WARDS
+            ],
+            osaka,
+        )
 
     manifest = build_dataset(records, args.output, generated_at)
     count = sum(

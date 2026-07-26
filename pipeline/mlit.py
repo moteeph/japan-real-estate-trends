@@ -29,6 +29,7 @@ HEADER_ALIASES = {
     "面積（㎡）": "Area",
     "建築年": "BuildingYear",
     "取引時点": "Period",
+    "取引時期": "Period",
 }
 
 

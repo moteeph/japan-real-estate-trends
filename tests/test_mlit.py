@@ -34,6 +34,18 @@ class CsvAdapterTests(unittest.TestCase):
         self.assertEqual(rows[0]["MunicipalityCode"], "27127")
         self.assertEqual(rows[0]["TradePrice"], "45000000")
 
+    def test_maps_live_export_transaction_period_header(self):
+        source = (
+            "種類,市区町村コード,取引価格（総額）,面積（㎡）,取引時期\n"
+            "中古マンション等,13101,60000000,50,2025年第3四半期\n"
+        ).encode("cp932")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "live-export.csv"
+            path.write_bytes(source)
+            row = next(read_csv_records(path))
+
+        self.assertEqual(row["Period"], "2025年第3四半期")
+
     def test_reads_csv_from_zip(self):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / "transactions.zip"

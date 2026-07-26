@@ -36,6 +36,20 @@ export function median(values) {
   return (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+export function numericExtent(rows, field, fallback = [0, 0]) {
+  let minimum = Infinity;
+  let maximum = -Infinity;
+  for (const row of rows) {
+    const value = row[field];
+    if (!Number.isFinite(value)) continue;
+    if (value < minimum) minimum = value;
+    if (value > maximum) maximum = value;
+  }
+  return minimum === Infinity
+    ? fallback
+    : [Math.floor(minimum), Math.ceil(maximum)];
+}
+
 
 export function periodIndex(period) {
   const match = /^(\d{4})Q([1-4])$/.exec(period ?? "");
@@ -71,6 +85,13 @@ export function filterRows(rows, filters) {
       filters.municipality &&
       filters.municipality !== "all" &&
       row.municipality_code !== filters.municipality
+    ) {
+      return false;
+    }
+    if (
+      filters.station &&
+      filters.station !== "all" &&
+      row.station_ja !== filters.station
     ) {
       return false;
     }

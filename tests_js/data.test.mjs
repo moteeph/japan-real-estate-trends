@@ -16,6 +16,13 @@ test("resolveDataUrl keeps assets beneath a repository subpath", () => {
   );
 });
 
+test("resolveDataUrl keeps root-hosted assets on the current origin", () => {
+  assert.equal(
+    resolveDataUrl("/", "data/manifest.json"),
+    "/data/manifest.json",
+  );
+});
+
 test("loadManifest rejects a malformed manifest", async () => {
   const fetcher = async () => ({
     ok: true,
@@ -33,10 +40,11 @@ test("loadRegion loads only the selected region year partitions", async () => {
     requested.push(url);
     return {
       ok: true,
-      json: async () => [{ period: url.includes("2023") ? "2023Q4" : "2024Q1" }],
+      json: async () => [[url.includes("2023") ? "2023Q4" : "2024Q1", 50]],
     };
   };
   const manifest = {
+    record_schema: ["period", "area_sqm"],
     regions: {
       tokyo: { years: [2023, 2024] },
       osaka: { years: [2024] },
@@ -63,6 +71,7 @@ test("application shell exposes the complete filter and visualization contract",
   const requiredIds = [
     "region-select",
     "municipality-select",
+    "station-select",
     "period-start",
     "period-end",
     "area-min",

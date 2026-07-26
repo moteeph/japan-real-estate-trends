@@ -2,7 +2,8 @@ const partitionCache = new Map();
 
 
 export function resolveDataUrl(basePath, relativePath) {
-  const normalizedBase = `/${String(basePath).replace(/^\/+|\/+$/g, "")}/`;
+  const trimmedBase = String(basePath).replace(/^\/+|\/+$/g, "");
+  const normalizedBase = trimmedBase ? `/${trimmedBase}/` : "/";
   const normalizedRelative = String(relativePath).replace(/^\/+/, "");
   return new URL(normalizedRelative, `https://example.test${normalizedBase}`).pathname;
 }
@@ -54,5 +55,15 @@ export async function loadRegion(
       }
     }),
   );
-  return partitions.flat();
+  const rows = partitions.flat();
+  const schema = manifest.record_schema;
+  if (!Array.isArray(schema)) {
+    throw new Error("Data manifest is missing record_schema");
+  }
+  return rows.map((row) => {
+    if (!Array.isArray(row)) return row;
+    return Object.fromEntries(
+      schema.map((field, index) => [field, row[index]]),
+    );
+  });
 }

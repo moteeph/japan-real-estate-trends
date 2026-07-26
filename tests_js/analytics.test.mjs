@@ -5,6 +5,7 @@ import {
   bucketSeries,
   filterRows,
   median,
+  numericExtent,
   quarterlySeries,
   stationAggregates,
   summarize,
@@ -55,6 +56,7 @@ const DEFAULT_FILTERS = {
   periodStart: "2023Q1",
   periodEnd: "2024Q4",
   municipality: "all",
+  station: "all",
   areaMin: 25,
   areaMax: 70,
   walkMin: 0,
@@ -67,6 +69,14 @@ const DEFAULT_FILTERS = {
 test("median returns the middle of sorted numeric values", () => {
   assert.equal(median([7, 2, 10, 4]), 5.5);
   assert.equal(median([]), null);
+});
+
+test("numericExtent handles a full-city dataset without argument spreading", () => {
+  const rows = Array.from(
+    { length: 300_000 },
+    (_, index) => ({ area_sqm: index % 181 }),
+  );
+  assert.deepEqual(numericExtent(rows, "area_sqm"), [0, 180]);
 });
 
 test("filterRows applies period and property ranges without cross-region data", () => {
@@ -87,6 +97,16 @@ test("filterRows keeps rows with missing optional values when that range is disa
     ageMax: null,
   });
   assert.equal(filtered.length, 1);
+});
+
+test("filterRows narrows the active region to one station", () => {
+  const filtered = filterRows(ROWS, {
+    ...DEFAULT_FILTERS,
+    walkMax: 30,
+    ageMax: 40,
+    station: "品川",
+  });
+  assert.deepEqual(filtered.map((row) => row.station_ja), ["品川"]);
 });
 
 test("summarize reports medians and usable counts", () => {
