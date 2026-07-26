@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "Type": "中古マンション等",
+      "MunicipalityCode": "13101",
+      "Prefecture": "東京都",
+      "Municipality": "千代田区",
+      "DistrictName": "神田",
+      "NearestStation": "神田",
+      "TimeToNearestStation": "8",
+      "TradePrice": "60000000",
+      "FloorPlan": "1LDK",
+      "Area": "50",
+      "BuildingYear": "2005年",
+      "Period": "2024年第2四半期",
+      "Renovation": "改装済"
+    }
+  ]
+}
