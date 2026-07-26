@@ -17,6 +17,9 @@ class SiteCheckTests(unittest.TestCase):
             encoding="utf-8",
         )
         (site / "styles.css").write_text("body{}", encoding="utf-8")
+        (site / "leaflet.css").write_text(
+            ".leaflet-container{overflow:hidden}", encoding="utf-8"
+        )
         (site / "js" / "app.js").write_text(
             'fetch("./data/manifest.json")', encoding="utf-8"
         )
@@ -54,6 +57,20 @@ class SiteCheckTests(unittest.TestCase):
 
         self.assertTrue(any("osaka/2024.json" in error for error in errors))
         self.assertTrue(any("root-relative asset URL" in error for error in errors))
+
+    def test_rejects_external_stylesheet_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = self._site(directory)
+            (site / "index.html").write_text(
+                '<link rel="stylesheet" href="https://cdn.example/map.css">',
+                encoding="utf-8",
+            )
+
+            errors = check_site(site)
+
+        self.assertTrue(
+            any("external stylesheet dependency" in error for error in errors)
+        )
 
     def test_rejects_published_secret_name(self):
         with tempfile.TemporaryDirectory() as directory:

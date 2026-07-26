@@ -78,11 +78,39 @@ h2 { margin: 4px 0 0; font-size: 25px; line-height: 1.08; }
 .tag { display: inline-flex; align-items: center; min-height: 28px; border: 1px solid var(--line); border-radius: 18px; padding: 4px 10px; color: var(--muted); font-size: 10px; }
 .chart-large { min-height: 290px; }
 .chart { min-height: 210px; }
+#price-history { position: relative; }
 .chart svg { width: 100%; height: auto; overflow: visible; }
 .grid-line { stroke: #e5e0d5; stroke-width: 1; }
 .trend-line { stroke: var(--red); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .trend-point { fill: var(--surface); stroke: var(--red); stroke-width: 3; }
 .trend-point:focus { stroke: var(--ink); }
+.chart-tooltip {
+  position: absolute;
+  z-index: 5;
+  max-width: min(250px, calc(100% - 16px));
+  padding: 8px 10px;
+  border-radius: 3px;
+  transform: translate(-50%, calc(-100% - 11px));
+  background: var(--ink);
+  box-shadow: 0 8px 24px rgba(20, 37, 31, 0.2);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.chart-tooltip::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-top-color: var(--ink);
+  transform: translateX(-50%);
+  content: "";
+}
 .axis-label { fill: var(--muted); font-size: 10px; }
 .chart-summary { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 .chart-empty { display: grid; min-height: 180px; place-items: center; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }

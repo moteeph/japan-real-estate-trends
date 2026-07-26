@@ -9,6 +9,7 @@ from pathlib import Path
 
 REQUIRED_FILES = (
     "index.html",
+    "leaflet.css",
     "styles.css",
     "js/app.js",
     "js/analytics.js",
@@ -20,6 +21,15 @@ REQUIRED_FILES = (
 TEXT_SUFFIXES = {".html", ".css", ".js", ".json"}
 ROOT_RELATIVE_ASSET = re.compile(
     r"""(?:src|href)\s*=\s*["']/|(?:fetch|import)\s*\(\s*["']/"""
+)
+LINK_TAG = re.compile(r"<link\b[^>]*>", re.IGNORECASE)
+STYLESHEET_REL = re.compile(
+    r"""\brel\s*=\s*["'][^"']*\bstylesheet\b[^"']*["']""",
+    re.IGNORECASE,
+)
+EXTERNAL_HREF = re.compile(
+    r"""\bhref\s*=\s*["']https?://""",
+    re.IGNORECASE,
 )
 
 
@@ -97,6 +107,15 @@ def check_site(site):
             if path.suffix in {".html", ".js"} and ROOT_RELATIVE_ASSET.search(content):
                 errors.append(
                     "{} contains a root-relative asset URL".format(
+                        path.relative_to(root)
+                    )
+                )
+            if path.suffix == ".html" and any(
+                STYLESHEET_REL.search(tag) and EXTERNAL_HREF.search(tag)
+                for tag in LINK_TAG.findall(content)
+            ):
+                errors.append(
+                    "{} contains an external stylesheet dependency".format(
                         path.relative_to(root)
                     )
                 )

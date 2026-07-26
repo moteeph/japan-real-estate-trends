@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   chartSummary,
   lineGeometry,
+  pointTooltipLabel,
 } from "../site/js/charts.js";
 import {
   priceColor,
@@ -34,6 +35,17 @@ test("chartSummary describes the actual period and sample count", () => {
       { period: "2024Q2", value: 900_000, count: 7 },
     ]),
     "Price per square metre rose from ¥800,000 in 2024 Q1 to ¥900,000 in 2024 Q2 across 12 transactions.",
+  );
+});
+
+test("pointTooltipLabel reports the hovered quarter, price, and sample", () => {
+  assert.equal(
+    pointTooltipLabel({
+      period: "2024Q2",
+      value: 1_234_567,
+      count: 89,
+    }),
+    "2024 Q2 · ¥1,234,567/m² · 89 transactions",
   );
 });
 

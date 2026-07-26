@@ -16,6 +16,10 @@ function periodLabel(period) {
   return String(period).replace("Q", " Q");
 }
 
+export function pointTooltipLabel(point) {
+  return `${periodLabel(point.period)} · ${yen(point.value)}/m² · ${point.count.toLocaleString("en-US")} transactions`;
+}
+
 
 export function lineGeometry(series, width, height, padding = 28) {
   const valid = series
@@ -98,6 +102,23 @@ export function renderLineChart(container, series) {
     "aria-label": chartSummary(series),
   });
   svg.classList.add("line-chart");
+  const tooltip = document.createElement("div");
+  tooltip.className = "chart-tooltip";
+  tooltip.setAttribute("role", "tooltip");
+  tooltip.hidden = true;
+
+  const showTooltip = (point, circle) => {
+    tooltip.textContent = pointTooltipLabel(point);
+    tooltip.hidden = false;
+    const containerBox = container.getBoundingClientRect();
+    const pointBox = circle.getBoundingClientRect();
+    const center = pointBox.left - containerBox.left + pointBox.width / 2;
+    tooltip.style.left = `${Math.max(80, Math.min(containerBox.width - 80, center))}px`;
+    tooltip.style.top = `${pointBox.top - containerBox.top}px`;
+  };
+  const hideTooltip = () => {
+    tooltip.hidden = true;
+  };
 
   for (let line = 0; line < 4; line += 1) {
     const y = 34 + (line / 3) * (height - 68);
@@ -124,13 +145,16 @@ export function renderLineChart(container, series) {
     const circle = svgElement("circle", {
       cx: point.x,
       cy: point.y,
-      r: 4,
+      r: 5,
       class: "trend-point",
       tabindex: 0,
+      role: "graphics-symbol",
+      "aria-label": pointTooltipLabel(point),
     });
-    const title = svgElement("title");
-    title.textContent = `${periodLabel(point.period)}: ${yen(point.value)} per m², ${point.count} transactions`;
-    circle.append(title);
+    circle.addEventListener("pointerenter", () => showTooltip(point, circle));
+    circle.addEventListener("pointerleave", hideTooltip);
+    circle.addEventListener("focus", () => showTooltip(point, circle));
+    circle.addEventListener("blur", hideTooltip);
     svg.append(circle);
   }
 
@@ -148,7 +172,7 @@ export function renderLineChart(container, series) {
   });
   lastPeriod.textContent = periodLabel(series.at(-1).period);
   svg.append(firstPeriod, lastPeriod);
-  container.replaceChildren(svg);
+  container.replaceChildren(svg, tooltip);
 }
 
 
