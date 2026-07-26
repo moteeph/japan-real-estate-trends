@@ -1,8 +1,8 @@
 .DS_Store
 .superpowers/
+.worktrees/
 __pycache__/
 *.pyc
 .venv/
 node_modules/
 coverage/
-
