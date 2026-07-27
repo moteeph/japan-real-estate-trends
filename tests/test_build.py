@@ -76,6 +76,7 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertEqual(manifest["latest_period"], "2024Q2")
             self.assertEqual(manifest["provisional_period"], "2024Q2")
             self.assertEqual(manifest["regions"]["tokyo"]["record_count"], 5)
+            self.assertEqual(manifest["regions"]["tokyo"]["code"], "13")
             self.assertEqual(
                 manifest["regions"]["tokyo"]["municipalities"][0],
                 {"code": "13101", "name_en": "千代田区", "name_ja": "千代田区"},

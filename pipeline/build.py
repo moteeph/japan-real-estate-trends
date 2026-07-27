@@ -152,6 +152,7 @@ def _region_manifest(region: str, rows: List[dict]) -> dict:
         for code in sorted(names)
     ]
     return {
+        "code": details["code"],
         "name_en": details["name_en"],
         "name_ja": details["name_ja"],
         "center": details["center"],

@@ -7,7 +7,7 @@ import {
   summarize,
   wardRanking,
 } from "./analytics.js";
-import { loadManifest, loadRegion } from "./data.js";
+import { loadManifest, loadRegion, orderedRegions } from "./data.js";
 import {
   chartSummary,
   renderBarChart,
@@ -244,7 +244,7 @@ function resetFilters() {
 async function start() {
   try {
     state.manifest = await loadManifest({ basePath: basePath() });
-    for (const [key, details] of Object.entries(state.manifest.regions)) {
+    for (const [key, details] of orderedRegions(state.manifest)) {
       elements["region-select"].append(
         option(key, `${details.name_en} / ${details.name_ja}`),
       );

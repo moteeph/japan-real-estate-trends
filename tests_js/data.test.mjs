@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import {
   loadManifest,
   loadRegion,
+  orderedRegions,
   resolveDataUrl,
 } from "../site/js/data.js";
 
@@ -24,13 +25,33 @@ test("resolveDataUrl keeps root-hosted assets on the current origin", () => {
 });
 
 test("loadManifest rejects a malformed manifest", async () => {
-  const fetcher = async () => ({
+  const requests = [];
+  const fetcher = async (url, options) => {
+    requests.push({ url, options });
+    return {
     ok: true,
     json: async () => ({ version: 1 }),
-  });
+    };
+  };
   await assert.rejects(
     loadManifest({ fetcher, basePath: "/" }),
     /regions/,
+  );
+  assert.equal(requests[0].options.cache, "no-cache");
+});
+
+test("orderedRegions follows the official prefecture code order", () => {
+  const manifest = {
+    regions: {
+      tokyo: { code: "13", name_en: "Tokyo" },
+      hokkaido: { code: "01", name_en: "Hokkaido" },
+      osaka: { code: "27", name_en: "Osaka" },
+    },
+  };
+
+  assert.deepEqual(
+    orderedRegions(manifest).map(([slug]) => slug),
+    ["hokkaido", "tokyo", "osaka"],
   );
 });
 

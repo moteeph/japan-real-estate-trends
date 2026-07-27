@@ -54,21 +54,27 @@ def _arguments():
     return parser.parse_args()
 
 
+def _manifest_municipality_names(manifest):
+    names = {}
+    for details in manifest.get("regions", {}).values():
+        for municipality in details.get("municipalities", []):
+            code = str(municipality.get("code", ""))
+            if code:
+                names[code] = municipality
+    return names
+
+
 def _existing_records(output):
     rows = []
     if not output.exists():
         return rows
     manifest_path = output / "manifest.json"
     schema = None
+    manifest = {}
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         schema = manifest.get("record_schema")
-    municipality_names = {}
-    for details in (manifest.get("regions", {}) if manifest_path.exists() else {}).values():
-        for municipality in details.get("municipalities", []):
-            code = str(municipality.get("code", ""))
-            if code:
-                municipality_names[code] = municipality
+    municipality_names = _manifest_municipality_names(manifest)
     for path in sorted(output.glob("*/*.json")):
         value = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(value, list):
@@ -89,6 +95,14 @@ def _existing_records(output):
                     record["municipality_ja"] = names.get("name_ja")
                 rows.append(record)
     return rows
+
+
+def _existing_municipality_names(output):
+    manifest_path = output / "manifest.json"
+    if not manifest_path.exists():
+        return {}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return _manifest_municipality_names(manifest)
 
 
 def _normalized(rows, municipality_names=None):
@@ -124,6 +138,7 @@ def _from_api(args, now):
     start_year = args.start_year or now.year - 1
     end_year = args.end_year or now.year
     codes = sorted(details["code"] for details in PREFECTURES.values())
+    municipality_names = _existing_municipality_names(args.output)
     records = [
         row
         for row in _existing_records(args.output)
@@ -143,7 +158,8 @@ def _from_api(args, now):
                             year,
                             quarter,
                             area=area,
-                        )
+                        ),
+                        municipality_names,
                     )
                 )
 

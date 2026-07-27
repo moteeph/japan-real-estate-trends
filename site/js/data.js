@@ -10,7 +10,7 @@ export function resolveDataUrl(basePath, relativePath) {
 
 
 async function fetchJson(url, fetcher, signal) {
-  const response = await fetcher(url, { signal });
+  const response = await fetcher(url, { signal, cache: "no-cache" });
   if (!response.ok) {
     throw new Error(`Data request failed (${response.status ?? "unknown"}): ${url}`);
   }
@@ -29,6 +29,13 @@ export async function loadManifest({
     throw new Error("Data manifest is missing regions");
   }
   return manifest;
+}
+
+
+export function orderedRegions(manifest) {
+  return Object.entries(manifest?.regions ?? {}).sort(
+    ([, left], [, right]) => String(left.code).localeCompare(String(right.code)),
+  );
 }
 
 

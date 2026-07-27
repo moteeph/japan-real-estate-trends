@@ -49,6 +49,7 @@ class RecordNormalizationTests(unittest.TestCase):
             {
                 "municipality_code": "13101",
                 "municipality_ja": "千代田区",
+                "municipality_en": None,
                 "district_ja": "神田",
                 "station_ja": "神田",
                 "walk_minutes": 8,

@@ -81,6 +81,61 @@ class BuildDataCliTests(unittest.TestCase):
         self.assertEqual(rows[0]["municipality_en"], "Chiyoda Ward")
         self.assertEqual(rows[0]["municipality_ja"], "千代田区")
 
+    def test_api_refresh_preserves_bilingual_municipality_names(self):
+        fetched = {
+            "Type": "中古マンション等",
+            "MunicipalityCode": "13101",
+            "Municipality": "千代田区",
+            "DistrictName": "神田",
+            "NearestStation": "神田",
+            "TimeToNearestStation": "8",
+            "TradePrice": "60000000",
+            "Area": "50",
+            "BuildingYear": "2005",
+            "Period": "2025年第1四半期",
+        }
+
+        def fake_fetch(_api_key, _year, _quarter, **scope):
+            return [fetched] if scope == {"area": "13"} else []
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "data"
+            output.mkdir()
+            (output / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "record_schema": [],
+                        "regions": {
+                            "tokyo": {
+                                "municipalities": [
+                                    {
+                                        "code": "13101",
+                                        "name_en": "Chiyoda Ward",
+                                        "name_ja": "千代田区",
+                                    }
+                                ]
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            args = SimpleNamespace(
+                api_key_env="NATIONWIDE_TEST_KEY",
+                start_year=2025,
+                end_year=2025,
+                output=output,
+            )
+            with patch.dict(os.environ, {"NATIONWIDE_TEST_KEY": "secret"}):
+                with patch("scripts.build_data.fetch_transactions", fake_fetch):
+                    rows = _from_api(
+                        args,
+                        datetime(2025, 1, 15, tzinfo=timezone.utc),
+                    )
+
+        self.assertEqual(rows[0]["municipality_en"], "Chiyoda Ward")
+        self.assertEqual(rows[0]["municipality_ja"], "千代田区")
+
     def test_applies_bilingual_municipality_names_to_csv_build(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "site-data"
