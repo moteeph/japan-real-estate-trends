@@ -15,7 +15,7 @@ import {
   renderRanking,
 } from "./charts.js";
 import { createStationMap } from "./map.js";
-import { propertyPage, renderPropertyTable } from "./properties.js";
+import { propertyPage, renderPropertyTable } from "./properties.js?v=2";
 
 
 const elements = Object.fromEntries(
@@ -39,6 +39,8 @@ const state = {
   loadController: null,
   selectedPeriod: null,
   propertyPage: 1,
+  propertySortKey: "period",
+  propertySortDirection: "desc",
 };
 
 const yen = new Intl.NumberFormat("en-US", {
@@ -139,10 +141,19 @@ function filters() {
 }
 
 
+const municipalityNamesCache = new WeakMap();
+
+
 function municipalityNames(details) {
-  return Object.fromEntries(
-    details.municipalities.map((item) => [item.code, item]),
-  );
+  if (!municipalityNamesCache.has(details)) {
+    municipalityNamesCache.set(
+      details,
+      Object.fromEntries(
+        details.municipalities.map((item) => [item.code, item]),
+      ),
+    );
+  }
+  return municipalityNamesCache.get(details);
 }
 
 
@@ -152,9 +163,13 @@ function metric(element, value, formatter = (item) => item) {
 
 
 function renderProperties(rows, details) {
+  const names = municipalityNames(details);
   const pageData = propertyPage(rows, {
     period: state.selectedPeriod,
     page: state.propertyPage,
+    sortKey: state.propertySortKey,
+    sortDirection: state.propertySortDirection,
+    municipalityNames: names,
   });
   state.propertyPage = pageData.page;
   elements["property-selection"].textContent = state.selectedPeriod
@@ -164,8 +179,16 @@ function renderProperties(rows, details) {
   renderPropertyTable(
     elements["property-table"],
     pageData,
-    municipalityNames(details),
+    names,
     {
+      sortKey: state.propertySortKey,
+      sortDirection: state.propertySortDirection,
+      onSort: (sortKey, sortDirection) => {
+        state.propertySortKey = sortKey;
+        state.propertySortDirection = sortDirection;
+        state.propertyPage = 1;
+        renderProperties(rows, details);
+      },
       onPageChange: (page) => {
         state.propertyPage = page;
         renderProperties(rows, details);

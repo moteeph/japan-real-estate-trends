@@ -123,6 +123,24 @@ h2 { margin: 0; font-size: 22px; line-height: 1.08; }
 .property-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 12px; }
 .property-table th { color: var(--muted); background: var(--paper); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
 .property-table th, .property-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.property-table th.numeric-header { text-align: right; }
+.property-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 0;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.numeric-header .property-sort-button { justify-content: flex-end; }
+.property-sort-button:hover, .property-sort-button:focus, .property-sort-button.is-active { color: var(--green); }
+.sort-indicator { display: inline-block; min-width: 9px; color: var(--red); font-size: 11px; line-height: 1; }
 .property-table th:first-child, .property-table td:first-child { padding-left: 18px; }
 .property-table th:last-child, .property-table td:last-child { padding-right: 18px; }
 .property-table tbody tr:hover { background: #f6f2e9; }

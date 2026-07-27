@@ -25,6 +25,45 @@ const ROWS = [
   },
 ];
 
+const SORT_ROWS = [
+  {
+    period: "2024Q1",
+    municipality_code: "02",
+    station_ja: "中野",
+    walk_minutes: null,
+    area_sqm: 70,
+    building_age: 20,
+    price: 30_000_000,
+    price_per_sqm: 600_000,
+  },
+  {
+    period: "2024Q2",
+    municipality_code: "01",
+    station_ja: "赤坂",
+    walk_minutes: 10,
+    area_sqm: 50,
+    building_age: null,
+    price: 10_000_000,
+    price_per_sqm: 200_000,
+  },
+  {
+    period: "2024Q2",
+    municipality_code: "03",
+    station_ja: "池袋",
+    walk_minutes: 5,
+    area_sqm: 60,
+    building_age: 10,
+    price: 20_000_000,
+    price_per_sqm: 300_000,
+  },
+];
+
+const MUNICIPALITIES = {
+  "01": { name_en: "Alpha City", name_ja: "アルファ市" },
+  "02": { name_en: "Beta City", name_ja: "ベータ市" },
+  "03": { name_en: "Gamma City", name_ja: "ガンマ市" },
+};
+
 
 async function propertiesModule() {
   try {
@@ -107,4 +146,102 @@ test("propertyPage reports an empty result without an invalid range", async () =
   assert.equal(result.totalPages, 1);
   assert.equal(result.start, 0);
   assert.equal(result.end, 0);
+});
+
+
+test("propertyPage sorts numeric columns in both directions", async () => {
+  const { propertyPage } = await propertiesModule();
+
+  const ascending = propertyPage(SORT_ROWS, {
+    sortKey: "price",
+    sortDirection: "asc",
+  });
+  const descending = propertyPage(SORT_ROWS, {
+    sortKey: "price",
+    sortDirection: "desc",
+  });
+
+  assert.deepEqual(
+    ascending.rows.map((row) => row.price),
+    [10_000_000, 20_000_000, 30_000_000],
+  );
+  assert.deepEqual(
+    descending.rows.map((row) => row.price),
+    [30_000_000, 20_000_000, 10_000_000],
+  );
+});
+
+
+test("propertyPage sorts municipality display labels", async () => {
+  const { propertyPage } = await propertiesModule();
+
+  const result = propertyPage(SORT_ROWS, {
+    sortKey: "municipality",
+    sortDirection: "asc",
+    municipalityNames: MUNICIPALITIES,
+  });
+
+  assert.deepEqual(
+    result.rows.map((row) => row.municipality_code),
+    ["01", "02", "03"],
+  );
+});
+
+
+test("propertyPage keeps missing numeric values last in both directions", async () => {
+  const { propertyPage } = await propertiesModule();
+
+  const ascending = propertyPage(SORT_ROWS, {
+    sortKey: "walk_minutes",
+    sortDirection: "asc",
+  });
+  const descending = propertyPage(SORT_ROWS, {
+    sortKey: "walk_minutes",
+    sortDirection: "desc",
+  });
+
+  assert.deepEqual(
+    ascending.rows.map((row) => row.walk_minutes),
+    [5, 10, null],
+  );
+  assert.deepEqual(
+    descending.rows.map((row) => row.walk_minutes),
+    [10, 5, null],
+  );
+});
+
+
+test("propertyPage sorts a selected quarter before taking its page", async () => {
+  const { propertyPage } = await propertiesModule();
+
+  const result = propertyPage(SORT_ROWS, {
+    period: "2024Q2",
+    page: 2,
+    pageSize: 1,
+    sortKey: "price",
+    sortDirection: "asc",
+  });
+
+  assert.equal(result.total, 2);
+  assert.equal(result.page, 2);
+  assert.deepEqual(result.rows.map((row) => row.price), [20_000_000]);
+});
+
+
+test("nextPropertySort toggles the active column and starts new columns ascending", async () => {
+  const { nextPropertySort } = await propertiesModule();
+  assert.equal(
+    typeof nextPropertySort,
+    "function",
+    "nextPropertySort must be exported",
+  );
+
+  assert.deepEqual(
+    nextPropertySort("period", "desc", "period"),
+    { sortKey: "period", sortDirection: "asc" },
+  );
+  assert.deepEqual(
+    nextPropertySort("period", "desc", "price"),
+    { sortKey: "price", sortDirection: "asc" },
+  );
 });

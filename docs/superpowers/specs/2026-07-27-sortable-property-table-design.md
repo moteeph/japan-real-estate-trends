@@ -21,7 +21,7 @@ Make every column in the matched-property table globally sortable without changi
 - Nearest station compares Japanese station text.
 - Walk, area, building age, price, and price per square metre compare numeric values.
 - Missing values always appear after reported values in either direction.
-- Equal values retain source order.
+- Equal values keep a deterministic order.
 - Sorting occurs before pagination, so every page belongs to one global order.
 
 ## Performance
@@ -31,4 +31,3 @@ The existing reverse scan remains for the default Quarter-descending view. Other
 ## Verification
 
 Unit tests cover ascending and descending numeric order, text order, missing values, selected-quarter scope, and pagination after sorting. Browser checks cover header direction indicators, page reset, persistence through chart selection, keyboard activation, and the live Tokyo dataset.
-
