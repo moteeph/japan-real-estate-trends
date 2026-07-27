@@ -9,6 +9,8 @@ from pathlib import Path
 from statistics import median
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from pipeline.prefectures import PREFECTURES, region_for_municipality
+
 
 SOURCE_URL = "https://www.reinfolib.mlit.go.jp/"
 
@@ -66,20 +68,17 @@ OSAKA_WARDS = {
 }
 
 REGIONS = {
-    "tokyo": {
-        "name_en": "Tokyo 23 wards",
-        "name_ja": "東京23区",
-        "municipalities": TOKYO_WARDS,
-        "center": [35.6762, 139.6503],
-        "zoom": 10,
-    },
-    "osaka": {
-        "name_en": "Osaka City",
-        "name_ja": "大阪市",
-        "municipalities": OSAKA_WARDS,
-        "center": [34.6937, 135.5023],
-        "zoom": 11,
-    },
+    region: {
+        **details,
+        "municipalities": (
+            TOKYO_WARDS
+            if region == "tokyo"
+            else OSAKA_WARDS
+            if region == "osaka"
+            else {}
+        ),
+    }
+    for region, details in PREFECTURES.items()
 }
 
 PUBLISHED_FIELDS = (
@@ -95,10 +94,7 @@ PUBLISHED_FIELDS = (
 
 
 def _region_for(code: str) -> Optional[str]:
-    for region, details in REGIONS.items():
-        if code in details["municipalities"]:
-            return region
-    return None
+    return region_for_municipality(code)
 
 
 def _write_json(path: Path, value: object) -> None:

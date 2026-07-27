@@ -4,7 +4,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from pipeline.build import build_dataset
+from pipeline.build import REGIONS, _region_for, build_dataset
 
 
 TOKYO_RECORD = {
@@ -55,6 +55,13 @@ def repeated(record, count):
 
 
 class DatasetBuilderTests(unittest.TestCase):
+    def test_routes_every_prefecture_by_municipality_code(self):
+        self.assertEqual(len(REGIONS), 47)
+        self.assertEqual(_region_for("01101"), "hokkaido")
+        self.assertEqual(_region_for("13101"), "tokyo")
+        self.assertEqual(_region_for("27127"), "osaka")
+        self.assertEqual(_region_for("47201"), "okinawa")
+
     def test_partitions_records_and_writes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "data"
