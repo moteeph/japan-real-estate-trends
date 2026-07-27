@@ -39,6 +39,11 @@ def _arguments():
         type=Path,
         help="Official MLIT N02 railway-station GML/GeoJSON ZIP",
     )
+    parser.add_argument(
+        "--municipality-names",
+        type=Path,
+        help="JSON object mapping municipality codes to bilingual names",
+    )
     parser.add_argument("--start-year", type=int)
     parser.add_argument("--end-year", type=int)
     return parser.parse_args()
@@ -53,6 +58,12 @@ def _existing_records(output):
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         schema = manifest.get("record_schema")
+    municipality_names = {}
+    for details in (manifest.get("regions", {}) if manifest_path.exists() else {}).values():
+        for municipality in details.get("municipalities", []):
+            code = str(municipality.get("code", ""))
+            if code:
+                municipality_names[code] = municipality
     for path in sorted(output.glob("*/*.json")):
         value = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(value, list):
@@ -67,17 +78,37 @@ def _existing_records(output):
                 if len(period) == 6 and period[4] == "Q":
                     record["year"] = int(period[:4])
                     record["quarter"] = int(period[5])
+                names = municipality_names.get(str(record.get("municipality_code", "")))
+                if names:
+                    record["municipality_en"] = names.get("name_en")
+                    record["municipality_ja"] = names.get("name_ja")
                 rows.append(record)
     return rows
 
 
-def _normalized(rows):
+def _normalized(rows, municipality_names=None):
+    names = municipality_names or {}
     result = []
     for raw in rows:
         record = normalize_record(raw)
         if record is not None:
+            municipality = names.get(record["municipality_code"])
+            if municipality:
+                record["municipality_en"] = municipality.get("name_en")
+                record["municipality_ja"] = (
+                    municipality.get("name_ja") or record.get("municipality_ja")
+                )
             result.append(record)
     return result
+
+
+def _municipality_names(path):
+    if path is None:
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("municipality names must be a JSON object")
+    return payload
 
 
 def _from_api(args, now):
@@ -113,11 +144,14 @@ def main():
     args = _arguments()
     now = datetime.now(timezone.utc)
     generated_at = args.generated_at or now.isoformat(timespec="seconds")
+    municipality_names = _municipality_names(args.municipality_names)
 
     if args.csv:
         records = []
         for source in args.csv:
-            records.extend(_normalized(read_csv_records(source)))
+            records.extend(
+                _normalized(read_csv_records(source), municipality_names)
+            )
     else:
         records = _from_api(args, now)
 

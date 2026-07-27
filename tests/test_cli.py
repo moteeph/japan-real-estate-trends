@@ -23,7 +23,18 @@ class BuildDataCliTests(unittest.TestCase):
                             "municipality_code",
                             "station_ja",
                             "period",
-                        ]
+                        ],
+                        "regions": {
+                            "tokyo": {
+                                "municipalities": [
+                                    {
+                                        "code": "13101",
+                                        "name_en": "Chiyoda Ward",
+                                        "name_ja": "千代田区",
+                                    }
+                                ]
+                            }
+                        },
                     }
                 ),
                 encoding="utf-8",
@@ -37,6 +48,50 @@ class BuildDataCliTests(unittest.TestCase):
 
         self.assertEqual(rows[0]["year"], 2024)
         self.assertEqual(rows[0]["quarter"], 2)
+        self.assertEqual(rows[0]["municipality_en"], "Chiyoda Ward")
+        self.assertEqual(rows[0]["municipality_ja"], "千代田区")
+
+    def test_applies_bilingual_municipality_names_to_csv_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "site-data"
+            names = Path(directory) / "municipalities.json"
+            names.write_text(
+                json.dumps(
+                    {
+                        "13101": {
+                            "name_en": "Chiyoda Ward",
+                            "name_ja": "千代田区",
+                        }
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "build_data.py"),
+                    "--csv",
+                    str(ROOT / "tests" / "fixtures" / "mlit_transactions.csv"),
+                    "--municipality-names",
+                    str(names),
+                    "--output",
+                    str(output),
+                    "--generated-at",
+                    "2026-07-26T00:00:00Z",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads((output / "manifest.json").read_text())
+
+        self.assertEqual(
+            manifest["regions"]["tokyo"]["municipalities"][0]["name_en"],
+            "Chiyoda Ward",
+        )
 
     def test_builds_site_data_from_official_csv(self):
         with tempfile.TemporaryDirectory() as directory:

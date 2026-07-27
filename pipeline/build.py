@@ -134,14 +134,22 @@ def _station_points(rows: List[dict]) -> List[dict]:
 
 def _region_manifest(region: str, rows: List[dict]) -> dict:
     details = REGIONS[region]
-    present_codes = sorted({row["municipality_code"] for row in rows})
+    names = {}
+    for row in rows:
+        code = row["municipality_code"]
+        current = names.setdefault(code, {"name_en": None, "name_ja": None})
+        if row.get("municipality_en"):
+            current["name_en"] = row["municipality_en"]
+        if row.get("municipality_ja"):
+            current["name_ja"] = row["municipality_ja"]
+
     municipalities = [
         {
             "code": code,
-            "name_en": details["municipalities"][code][0],
-            "name_ja": details["municipalities"][code][1],
+            "name_en": names[code]["name_en"] or names[code]["name_ja"] or code,
+            "name_ja": names[code]["name_ja"] or names[code]["name_en"] or code,
         }
-        for code in present_codes
+        for code in sorted(names)
     ]
     return {
         "name_en": details["name_en"],

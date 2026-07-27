@@ -78,7 +78,7 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertEqual(manifest["regions"]["tokyo"]["record_count"], 5)
             self.assertEqual(
                 manifest["regions"]["tokyo"]["municipalities"][0],
-                {"code": "13101", "name_en": "Chiyoda", "name_ja": "千代田区"},
+                {"code": "13101", "name_en": "千代田区", "name_ja": "千代田区"},
             )
 
             rows = json.loads((output / "tokyo" / "2024.json").read_text())
@@ -89,6 +89,38 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertEqual(
                 json.loads((output / "manifest.json").read_text()), manifest
             )
+
+    def test_uses_bilingual_municipality_names_from_records(self):
+        record = deepcopy(TOKYO_RECORD)
+        record["municipality_en"] = "Chiyoda Ward"
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = build_dataset(
+                [record],
+                Path(directory) / "data",
+                "2026-07-26T00:00:00Z",
+            )
+
+        self.assertEqual(
+            manifest["regions"]["tokyo"]["municipalities"][0],
+            {
+                "code": "13101",
+                "name_en": "Chiyoda Ward",
+                "name_ja": "千代田区",
+            },
+        )
+
+    def test_falls_back_to_japanese_municipality_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = build_dataset(
+                [OSAKA_RECORD],
+                Path(directory) / "data",
+                "2026-07-26T00:00:00Z",
+            )
+
+        self.assertEqual(
+            manifest["regions"]["osaka"]["municipalities"][0],
+            {"code": "27127", "name_en": "北区", "name_ja": "北区"},
+        )
 
     def test_station_cells_below_five_are_suppressed(self):
         with tempfile.TemporaryDirectory() as directory:

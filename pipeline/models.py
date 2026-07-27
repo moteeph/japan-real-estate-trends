@@ -118,6 +118,7 @@ def normalize_record(raw: Mapping[str, Any]) -> Optional[dict]:
     return {
         "municipality_code": _text(raw.get("MunicipalityCode")),
         "municipality_ja": _optional_text(raw.get("Municipality")),
+        "municipality_en": _optional_text(raw.get("MunicipalityEn")),
         "district_ja": _optional_text(raw.get("DistrictName")),
         "station_ja": _optional_text(raw.get("NearestStation")),
         "walk_minutes": parse_walk_minutes(raw.get("TimeToNearestStation")),
