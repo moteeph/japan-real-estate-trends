@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,11 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pipeline.build import OSAKA_WARDS, TOKYO_WARDS, build_dataset
+from pipeline.build import build_dataset
 from pipeline.mlit import fetch_transactions, read_csv_records
 from pipeline.models import normalize_record
-from pipeline.prefectures import PREFECTURES
-from pipeline.stations import attach_station_coordinates, read_station_coordinates
+from pipeline.prefectures import PREFECTURES, region_for_municipality
+from pipeline.stations import (
+    attach_station_coordinates,
+    read_station_coordinates_by_region,
+)
 
 
 def _arguments():
@@ -162,23 +166,26 @@ def main():
         records = _from_api(args, now)
 
     if args.stations:
-        tokyo = read_station_coordinates(args.stations, "tokyo")
-        osaka = read_station_coordinates(args.stations, "osaka")
-        records = attach_station_coordinates(
-            [
-                row
-                for row in records
-                if row.get("municipality_code") in TOKYO_WARDS
-            ],
-            tokyo,
-        ) + attach_station_coordinates(
-            [
-                row
-                for row in records
-                if row.get("municipality_code") in OSAKA_WARDS
-            ],
-            osaka,
+        station_sets = read_station_coordinates_by_region(
+            args.stations,
+            {
+                region: details["bounds"]
+                for region, details in PREFECTURES.items()
+            },
         )
+        records_by_region = defaultdict(list)
+        for row in records:
+            region = region_for_municipality(row.get("municipality_code"))
+            if region:
+                records_by_region[region].append(row)
+        records = [
+            row
+            for region in sorted(records_by_region)
+            for row in attach_station_coordinates(
+                records_by_region[region],
+                station_sets[region],
+            )
+        ]
 
     manifest = build_dataset(records, args.output, generated_at)
     count = sum(

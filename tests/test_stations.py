@@ -4,7 +4,12 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from pipeline.stations import attach_station_coordinates, read_station_coordinates
+from pipeline.prefectures import PREFECTURES
+from pipeline.stations import (
+    attach_station_coordinates,
+    read_station_coordinates,
+    read_station_coordinates_by_region,
+)
 
 
 def feature(name, group, coordinates):
@@ -16,6 +21,44 @@ def feature(name, group, coordinates):
 
 
 class StationGeometryTests(unittest.TestCase):
+    def test_reads_multiple_prefectures_in_one_archive_pass(self):
+        payload = {
+            "type": "FeatureCollection",
+            "features": [
+                feature("神田", "tokyo-kanda", [[139.7700, 35.6910], [139.7720, 35.6930]]),
+                feature("大阪", "osaka", [[135.4940, 34.7010], [135.4980, 34.7050]]),
+                feature("県庁前", "okinawa", [[127.6790, 26.2120], [127.6810, 26.2140]]),
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / "stations.zip"
+            with zipfile.ZipFile(archive, "w") as output:
+                output.writestr(
+                    "UTF-8/N02-24_Station.geojson",
+                    json.dumps(payload, ensure_ascii=False),
+                )
+
+            stations = read_station_coordinates_by_region(
+                archive,
+                {
+                    region: details["bounds"]
+                    for region, details in PREFECTURES.items()
+                },
+            )
+
+        self.assertEqual(
+            stations["tokyo"]["神田"],
+            {"latitude": 35.692, "longitude": 139.771},
+        )
+        self.assertEqual(
+            stations["osaka"]["大阪"],
+            {"latitude": 34.703, "longitude": 135.496},
+        )
+        self.assertEqual(
+            stations["okinawa"]["県庁前"],
+            {"latitude": 26.213, "longitude": 127.68},
+        )
+
     def test_reads_station_centres_inside_selected_region(self):
         payload = {
             "type": "FeatureCollection",

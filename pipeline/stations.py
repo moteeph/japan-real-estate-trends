@@ -7,16 +7,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List
 
+from pipeline.prefectures import PREFECTURES
 
 BOUNDS = {
-    "tokyo": {
-        "latitude": (35.50, 35.90),
-        "longitude": (139.55, 139.95),
-    },
-    "osaka": {
-        "latitude": (34.55, 34.80),
-        "longitude": (135.35, 135.65),
-    },
+    region: details["bounds"] for region, details in PREFECTURES.items()
 }
 
 
@@ -34,8 +28,7 @@ def _coordinates(geometry):
     return []
 
 
-def _inside(region, longitude, latitude):
-    bounds = BOUNDS[region]
+def _inside(bounds, longitude, latitude):
     return (
         bounds["longitude"][0] <= longitude <= bounds["longitude"][1]
         and bounds["latitude"][0] <= latitude <= bounds["latitude"][1]
@@ -58,11 +51,7 @@ def _distance(left, right):
     )
 
 
-def read_station_coordinates(path: Path, region: str) -> Dict[str, dict]:
-    """Return unambiguous station-name centroids inside a target city."""
-
-    if region not in BOUNDS:
-        raise ValueError("unsupported station region: {}".format(region))
+def _station_payload(path):
     with zipfile.ZipFile(Path(path)) as archive:
         candidates = sorted(
             name
@@ -71,22 +60,10 @@ def read_station_coordinates(path: Path, region: str) -> Dict[str, dict]:
         )
         if not candidates:
             raise ValueError("station ZIP contains no Station GeoJSON")
-        payload = json.loads(archive.read(candidates[0]).decode("utf-8"))
+        return json.loads(archive.read(candidates[0]).decode("utf-8"))
 
-    grouped = defaultdict(list)
-    for feature in payload.get("features", []):
-        properties = feature.get("properties") or {}
-        name = str(properties.get("N02_005") or "").strip()
-        group = str(properties.get("N02_005g") or "").strip()
-        points = _coordinates(feature.get("geometry"))
-        inside = [
-            point
-            for point in points
-            if len(point) >= 2 and _inside(region, point[0], point[1])
-        ]
-        if name and group and inside:
-            grouped[(name, group)].extend(inside)
 
+def _resolved_stations(grouped):
     by_name = defaultdict(list)
     for (name, _group), points in grouped.items():
         by_name[name].append(_centre(points))
@@ -106,6 +83,46 @@ def read_station_coordinates(path: Path, region: str) -> Dict[str, dict]:
             ),
         }
     return stations
+
+
+def read_station_coordinates_by_region(path: Path, bounds_by_region) -> Dict[str, Dict[str, dict]]:
+    """Return unambiguous station centroids for multiple prefectures."""
+
+    payload = _station_payload(path)
+    grouped_by_region = {
+        region: defaultdict(list) for region in bounds_by_region
+    }
+    for feature in payload.get("features", []):
+        properties = feature.get("properties") or {}
+        name = str(properties.get("N02_005") or "").strip()
+        group = str(properties.get("N02_005g") or "").strip()
+        points = _coordinates(feature.get("geometry"))
+        if not name or not group or not points:
+            continue
+        for region, bounds in bounds_by_region.items():
+            inside = [
+                point
+                for point in points
+                if len(point) >= 2 and _inside(bounds, point[0], point[1])
+            ]
+            if inside:
+                grouped_by_region[region][(name, group)].extend(inside)
+
+    return {
+        region: _resolved_stations(grouped)
+        for region, grouped in grouped_by_region.items()
+    }
+
+
+def read_station_coordinates(path: Path, region: str) -> Dict[str, dict]:
+    """Return unambiguous station-name centroids inside one prefecture."""
+
+    if region not in BOUNDS:
+        raise ValueError("unsupported station region: {}".format(region))
+    return read_station_coordinates_by_region(
+        path,
+        {region: BOUNDS[region]},
+    )[region]
 
 
 def attach_station_coordinates(
