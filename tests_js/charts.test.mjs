@@ -49,9 +49,9 @@ test("pointTooltipLabel reports the hovered quarter, price, and sample", () => {
   );
 });
 
-test("map encodings clamp prices and counts to visible ranges", () => {
-  assert.equal(priceColor(800_000, 800_000, 1_600_000), "hsl(10 62% 52%)");
-  assert.equal(priceColor(1_600_000, 800_000, 1_600_000), "hsl(153 54% 28%)");
+test("map price scale runs from low green to high red", () => {
+  assert.equal(priceColor(800_000, 800_000, 1_600_000), "hsl(153 54% 28%)");
+  assert.equal(priceColor(1_600_000, 800_000, 1_600_000), "hsl(10 62% 52%)");
   assert.equal(radiusForCount(5), 8);
   assert.equal(radiusForCount(500), 26);
 });

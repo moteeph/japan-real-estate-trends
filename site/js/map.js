@@ -4,11 +4,11 @@ export function priceColor(value, minimum, maximum) {
   }
   const ratio = maximum === minimum ? 0.5 : (value - minimum) / (maximum - minimum);
   const clamped = Math.max(0, Math.min(1, ratio));
-  if (clamped === 0) return "hsl(10 62% 52%)";
-  if (clamped === 1) return "hsl(153 54% 28%)";
-  const hue = Math.round(10 + clamped * 143);
-  const saturation = Math.round(62 - clamped * 8);
-  const lightness = Math.round(52 - clamped * 24);
+  if (clamped === 0) return "hsl(153 54% 28%)";
+  if (clamped === 1) return "hsl(10 62% 52%)";
+  const hue = Math.round(153 - clamped * 143);
+  const saturation = Math.round(54 + clamped * 8);
+  const lightness = Math.round(28 + clamped * 24);
   return `hsl(${hue} ${saturation}% ${lightness}%)`;
 }
 

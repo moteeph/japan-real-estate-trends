@@ -22,18 +22,14 @@
     <main id="workspace">
       <section class="hero" aria-labelledby="page-title">
         <div>
-          <p class="eyebrow">Historical visualization</p>
-          <h1 id="page-title">Condominium price signals,<br>one market at a time.</h1>
+          <h1 id="page-title">Condominium price trends</h1>
         </div>
-        <p class="hero-copy">Explore anonymized existing-condominium transactions across Tokyo / 東京 and Osaka / 大阪. Filters apply to every view; the two markets are never combined or compared.</p>
+        <p class="hero-copy">Explore existing-condominium transactions in Tokyo / 東京 and Osaka / 大阪.</p>
       </section>
 
       <section class="filter-shell" aria-labelledby="filter-title">
         <div class="filter-heading">
-          <div>
-            <p class="section-index">01 / Define the market</p>
-            <h2 id="filter-title">Active filters</h2>
-          </div>
+          <h2 id="filter-title">Filters</h2>
           <button id="reset-filters" class="text-button" type="button">Reset filters</button>
         </div>
         <form id="filters" class="filters" aria-describedby="filter-help">
@@ -97,7 +93,7 @@
       <section class="analysis-grid">
         <article class="panel trend-panel">
           <div class="panel-heading">
-            <div><p class="section-index">02 / Time</p><h2>Price history</h2></div>
+            <h2>Price history</h2>
             <span id="active-region-label" class="tag">—</span>
           </div>
           <p class="panel-subtitle">Quarterly median transaction price per square metre</p>
@@ -107,32 +103,31 @@
 
         <article class="panel map-panel">
           <div class="panel-heading">
-            <div><p class="section-index">03 / Place</p><h2>Station-area price map</h2></div>
+            <h2>Station-area price map</h2>
             <span class="tag">n ≥ 5</span>
           </div>
           <p class="panel-subtitle">Nearest-station coordinates; exact property locations are not published</p>
           <div id="station-map" aria-label="Filtered station-area median price map"></div>
-          <div class="map-legend"><span>Lower price</span><i></i><span>Higher price</span></div>
+          <div class="map-legend"><span>Low</span><i></i><span>High</span></div>
         </article>
       </section>
 
       <section class="breakdowns" aria-label="Price breakdowns">
-        <article class="panel walk-panel"><div class="panel-heading"><div><p class="section-index">04 / Access</p><h2>By station walk</h2></div></div><div id="walk-chart" class="chart"></div></article>
-        <article class="panel"><div class="panel-heading"><div><p class="section-index">05 / Size</p><h2>By floor area</h2></div></div><div id="area-chart" class="chart"></div></article>
-        <article class="panel age-panel"><div class="panel-heading"><div><p class="section-index">06 / Age</p><h2>By building age</h2></div></div><div id="age-chart" class="chart"></div></article>
+        <article class="panel walk-panel"><div class="panel-heading"><h2>By station walk</h2></div><div id="walk-chart" class="chart"></div></article>
+        <article class="panel"><div class="panel-heading"><h2>By floor area</h2></div><div id="area-chart" class="chart"></div></article>
+        <article class="panel age-panel"><div class="panel-heading"><h2>By building age</h2></div><div id="age-chart" class="chart"></div></article>
       </section>
 
       <section class="panel ranking-panel">
         <div class="panel-heading">
-          <div><p class="section-index">07 / Within the market</p><h2>Ward ranking</h2></div>
+          <h2>Ward ranking</h2>
           <p>Median price per square metre inside the active region</p>
         </div>
         <div id="ward-ranking"></div>
       </section>
 
       <section id="methodology" class="methodology" aria-labelledby="methodology-title">
-        <p class="section-index">Methodology</p>
-        <h2 id="methodology-title">Read the signal, keep the limits visible.</h2>
+        <h2 id="methodology-title">Methodology &amp; limits</h2>
         <div>
           <p>Source: <a href="https://www.reinfolib.mlit.go.jp/" rel="noreferrer">MLIT Real Estate Information Library</a>, existing-condominium transactions. Medians reduce the influence of unusually large or small deals.</p>
           <p id="freshness-note">The newest quarter is provisional because MLIT may revise recent counts as survey responses arrive.</p>
