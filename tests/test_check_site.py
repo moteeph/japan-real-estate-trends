@@ -27,7 +27,13 @@ class SiteCheckTests(unittest.TestCase):
         (site / "js" / "app.js").write_text(
             'fetch("./data/manifest.json")', encoding="utf-8"
         )
-        for name in ("analytics.js", "charts.js", "data.js", "map.js"):
+        for name in (
+            "analytics.js",
+            "charts.js",
+            "data.js",
+            "map.js",
+            "properties.js",
+        ):
             (site / "js" / name).write_text("export {};", encoding="utf-8")
         manifest = {
             "record_schema": ["period", "price"],
@@ -79,6 +85,15 @@ class SiteCheckTests(unittest.TestCase):
 
         self.assertTrue(any("osaka/2024.json" in error for error in errors))
         self.assertTrue(any("root-relative asset URL" in error for error in errors))
+
+    def test_reports_missing_property_table_module(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = self._site(directory)
+            (site / "js" / "properties.js").unlink()
+
+            errors = check_site(site)
+
+        self.assertIn("missing required file: js/properties.js", errors)
 
     def test_reports_missing_official_prefecture(self):
         with tempfile.TemporaryDirectory() as directory:

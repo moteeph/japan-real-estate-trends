@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import * as charts from "../site/js/charts.js";
 import {
   chartSummary,
   lineGeometry,
@@ -46,6 +47,28 @@ test("pointTooltipLabel reports the hovered quarter, price, and sample", () => {
       count: 89,
     }),
     "2024 Q2 · ¥1,234,567/m² · 89 transactions",
+  );
+});
+
+test("pointSelectionAttributes marks only the selected quarter", () => {
+  assert.equal(
+    typeof charts.pointSelectionAttributes,
+    "function",
+    "pointSelectionAttributes must be exported",
+  );
+  assert.deepEqual(
+    charts.pointSelectionAttributes("2024Q2", "2024Q2"),
+    {
+      class: "trend-point is-selected",
+      "aria-pressed": "true",
+    },
+  );
+  assert.deepEqual(
+    charts.pointSelectionAttributes("2024Q1", "2024Q2"),
+    {
+      class: "trend-point",
+      "aria-pressed": "false",
+    },
   );
 });
 

@@ -15,6 +15,7 @@ import {
   renderRanking,
 } from "./charts.js";
 import { createStationMap } from "./map.js";
+import { propertyPage, renderPropertyTable } from "./properties.js";
 
 
 const elements = Object.fromEntries(
@@ -25,6 +26,7 @@ const elements = Object.fromEntries(
     "metric-count", "metric-period", "metric-walk", "metric-walk-note",
     "price-history", "price-history-summary", "active-region-label",
     "station-map", "walk-chart", "area-chart", "age-chart", "ward-ranking",
+    "property-selection", "clear-property-period", "property-table",
     "data-timestamp", "freshness-note",
   ].map((id) => [id, document.getElementById(id)]),
 );
@@ -35,6 +37,8 @@ const state = {
   rows: [],
   map: null,
   loadController: null,
+  selectedPeriod: null,
+  propertyPage: 1,
 };
 
 const yen = new Intl.NumberFormat("en-US", {
@@ -147,6 +151,30 @@ function metric(element, value, formatter = (item) => item) {
 }
 
 
+function renderProperties(rows, details) {
+  const pageData = propertyPage(rows, {
+    period: state.selectedPeriod,
+    page: state.propertyPage,
+  });
+  state.propertyPage = pageData.page;
+  elements["property-selection"].textContent = state.selectedPeriod
+    ? `${state.selectedPeriod.replace("Q", " Q")} · ${integer.format(pageData.total)} matched transactions`
+    : `All filters · ${integer.format(pageData.total)} matched transactions`;
+  elements["clear-property-period"].hidden = !state.selectedPeriod;
+  renderPropertyTable(
+    elements["property-table"],
+    pageData,
+    municipalityNames(details),
+    {
+      onPageChange: (page) => {
+        state.propertyPage = page;
+        renderProperties(rows, details);
+      },
+    },
+  );
+}
+
+
 function updateUrl(active) {
   const parameters = new URLSearchParams();
   parameters.set("region", state.region);
@@ -161,6 +189,13 @@ function render() {
   const active = filters();
   const rows = filterRows(state.rows, active);
   const details = state.manifest.regions[state.region];
+  if (
+    state.selectedPeriod &&
+    !rows.some((row) => row.period === state.selectedPeriod)
+  ) {
+    state.selectedPeriod = null;
+    state.propertyPage = 1;
+  }
   const summary = summarize(rows);
   const series = quarterlySeries(rows, active.periodStart, active.periodEnd);
 
@@ -171,7 +206,14 @@ function render() {
   elements["metric-period"].textContent = `${active.periodStart.replace("Q", " Q")} — ${active.periodEnd.replace("Q", " Q")}`;
   elements["metric-walk-note"].textContent = `${integer.format(summary.walkCount)} records report access`;
 
-  renderLineChart(elements["price-history"], series);
+  renderLineChart(elements["price-history"], series, {
+    selectedPeriod: state.selectedPeriod,
+    onSelect: (period) => {
+      state.selectedPeriod = period;
+      state.propertyPage = 1;
+      render();
+    },
+  });
   elements["price-history-summary"].textContent = chartSummary(series);
   renderBarChart(elements["walk-chart"], bucketSeries(rows, "walk_minutes"));
   renderBarChart(elements["area-chart"], bucketSeries(rows, "area_sqm"));
@@ -180,6 +222,7 @@ function render() {
     elements["ward-ranking"],
     wardRanking(rows, municipalityNames(details)),
   );
+  renderProperties(rows, details);
 
   const points = stationAggregates(rows, details.station_points);
   state.map.update(points, details.center, details.zoom);
@@ -218,6 +261,8 @@ async function selectRegion(region, preserveUrl = false) {
   state.loadController?.abort();
   state.loadController = new AbortController();
   state.region = region;
+  state.selectedPeriod = null;
+  state.propertyPage = 1;
   elements["region-select"].value = region;
   setStatus(`Loading ${state.manifest.regions[region].name_en} partitions…`);
   try {
@@ -236,6 +281,8 @@ async function selectRegion(region, preserveUrl = false) {
 
 
 function resetFilters() {
+  state.selectedPeriod = null;
+  state.propertyPage = 1;
   configureControls();
   render();
 }
@@ -271,7 +318,16 @@ async function start() {
 
 elements["region-select"].addEventListener("change", (event) => selectRegion(event.target.value));
 document.getElementById("filters").addEventListener("input", () => {
-  if (state.rows.length) render();
+  if (state.rows.length) {
+    state.selectedPeriod = null;
+    state.propertyPage = 1;
+    render();
+  }
 });
 elements["reset-filters"].addEventListener("click", resetFilters);
+elements["clear-property-period"].addEventListener("click", () => {
+  state.selectedPeriod = null;
+  state.propertyPage = 1;
+  render();
+});
 window.addEventListener("DOMContentLoaded", start);

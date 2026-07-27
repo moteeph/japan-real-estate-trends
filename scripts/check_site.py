@@ -22,6 +22,7 @@ REQUIRED_FILES = (
     "js/charts.js",
     "js/data.js",
     "js/map.js",
+    "js/properties.js",
     "data/manifest.json",
 )
 TEXT_SUFFIXES = {".html", ".css", ".js", ".json"}

@@ -21,6 +21,15 @@ export function pointTooltipLabel(point) {
 }
 
 
+export function pointSelectionAttributes(period, selectedPeriod) {
+  const selected = period === selectedPeriod;
+  return {
+    class: selected ? "trend-point is-selected" : "trend-point",
+    "aria-pressed": String(selected),
+  };
+}
+
+
 export function lineGeometry(series, width, height, padding = 28) {
   const valid = series
     .map((item, index) => ({ ...item, index }))
@@ -87,7 +96,11 @@ function emptyChart(container, message) {
 }
 
 
-export function renderLineChart(container, series) {
+export function renderLineChart(
+  container,
+  series,
+  { selectedPeriod = null, onSelect = () => {} } = {},
+) {
   const width = 760;
   const height = 280;
   const geometry = lineGeometry(series, width, height, 34);
@@ -146,15 +159,22 @@ export function renderLineChart(container, series) {
       cx: point.x,
       cy: point.y,
       r: 5,
-      class: "trend-point",
+      ...pointSelectionAttributes(point.period, selectedPeriod),
       tabindex: 0,
-      role: "graphics-symbol",
+      role: "button",
       "aria-label": pointTooltipLabel(point),
     });
+    const selectPoint = () => onSelect(point.period);
     circle.addEventListener("pointerenter", () => showTooltip(point, circle));
     circle.addEventListener("pointerleave", hideTooltip);
     circle.addEventListener("focus", () => showTooltip(point, circle));
     circle.addEventListener("blur", hideTooltip);
+    circle.addEventListener("click", selectPoint);
+    circle.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      selectPoint();
+    });
     svg.append(circle);
   }
 
