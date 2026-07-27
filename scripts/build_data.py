@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from pipeline.build import OSAKA_WARDS, TOKYO_WARDS, build_dataset
 from pipeline.mlit import fetch_transactions, read_csv_records
 from pipeline.models import normalize_record
+from pipeline.prefectures import PREFECTURES
 from pipeline.stations import attach_station_coordinates, read_station_coordinates
 
 
@@ -118,7 +119,7 @@ def _from_api(args, now):
 
     start_year = args.start_year or now.year - 1
     end_year = args.end_year or now.year
-    codes = sorted(set(TOKYO_WARDS) | set(OSAKA_WARDS))
+    codes = sorted(details["code"] for details in PREFECTURES.values())
     records = [
         row
         for row in _existing_records(args.output)
@@ -130,10 +131,15 @@ def _from_api(args, now):
         if year == now.year:
             max_quarter = (now.month - 1) // 3 + 1
         for quarter in range(1, max_quarter + 1):
-            for city in codes:
+            for area in codes:
                 records.extend(
                     _normalized(
-                        fetch_transactions(api_key, year, quarter, city)
+                        fetch_transactions(
+                            api_key,
+                            year,
+                            quarter,
+                            area=area,
+                        )
                     )
                 )
 

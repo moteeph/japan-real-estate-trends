@@ -91,29 +91,33 @@ def fetch_transactions(
     api_key: str,
     year: int,
     quarter: int,
-    city: str,
+    city: Optional[str] = None,
     *,
+    area: Optional[str] = None,
     open_url: Callable = urlopen,
     sleep: Callable[[float], None] = time.sleep,
 ) -> List[dict]:
-    """Fetch one municipality-quarter from the authenticated MLIT API."""
+    """Fetch one municipality- or prefecture-quarter from the MLIT API."""
 
     if not api_key:
         raise ValueError("MLIT_API_KEY is required")
     if year < 2005 or quarter not in {1, 2, 3, 4}:
         raise ValueError("invalid transaction period")
-    if len(city) != 5 or not city.isdigit():
+    if bool(city) == bool(area):
+        raise ValueError("exactly one of city or area is required")
+    if city and (len(city) != 5 or not city.isdigit()):
         raise ValueError("city must be a five-digit municipality code")
+    if area and (len(area) != 2 or not area.isdigit()):
+        raise ValueError("area must be a two-digit prefecture code")
 
-    query = urlencode(
-        {
-            "year": year,
-            "quarter": quarter,
-            "city": city,
-            "priceClassification": "01",
-            "language": "ja",
-        }
-    )
+    parameters = {
+        "year": year,
+        "quarter": quarter,
+        "priceClassification": "01",
+        "language": "ja",
+    }
+    parameters["city" if city else "area"] = city or area
+    query = urlencode(parameters)
     request = Request(
         "{}?{}".format(API_URL, query),
         headers={

@@ -111,6 +111,50 @@ class ApiAdapterTests(unittest.TestCase):
         )
         self.assertEqual(timeout, 60)
 
+    def test_fetches_one_prefecture_with_area_parameter(self):
+        body = json.dumps({"data": []}).encode("utf-8")
+        calls = []
+
+        class Response:
+            headers = {}
+
+            def read(self):
+                return body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def open_url(request, timeout):
+            calls.append((request, timeout))
+            return Response()
+
+        rows = fetch_transactions(
+            "secret-key",
+            2025,
+            1,
+            area="01",
+            open_url=open_url,
+        )
+
+        self.assertEqual(rows, [])
+        self.assertIn("area=01", calls[0][0].full_url)
+        self.assertNotIn("city=", calls[0][0].full_url)
+
+    def test_requires_exactly_one_geographic_scope(self):
+        with self.assertRaisesRegex(ValueError, "city or area"):
+            fetch_transactions("secret-key", 2025, 1)
+        with self.assertRaisesRegex(ValueError, "city or area"):
+            fetch_transactions(
+                "secret-key",
+                2025,
+                1,
+                city="13101",
+                area="13",
+            )
+
     def test_retries_temporary_network_failures(self):
         body = json.dumps({"data": []}).encode("utf-8")
         attempts = []

@@ -1,17 +1,47 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).parents[1]
 
-from scripts.build_data import _existing_records
+from scripts.build_data import _existing_records, _from_api
 
 
 class BuildDataCliTests(unittest.TestCase):
+    def test_api_refresh_requests_each_prefecture_once_per_quarter(self):
+        calls = []
+
+        def fake_fetch(_api_key, year, quarter, **scope):
+            calls.append((year, quarter, scope))
+            return []
+
+        with tempfile.TemporaryDirectory() as directory:
+            args = SimpleNamespace(
+                api_key_env="NATIONWIDE_TEST_KEY",
+                start_year=2025,
+                end_year=2025,
+                output=Path(directory) / "data",
+            )
+            with patch.dict(os.environ, {"NATIONWIDE_TEST_KEY": "secret"}):
+                with patch("scripts.build_data.fetch_transactions", fake_fetch):
+                    rows = _from_api(
+                        args,
+                        datetime(2025, 1, 15, tzinfo=timezone.utc),
+                    )
+
+        self.assertEqual(rows, [])
+        self.assertEqual(len(calls), 47)
+        self.assertEqual(calls[0], (2025, 1, {"area": "01"}))
+        self.assertEqual(calls[-1], (2025, 1, {"area": "47"}))
+
     def test_reads_compact_existing_partitions_for_incremental_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
