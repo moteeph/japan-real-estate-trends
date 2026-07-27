@@ -1,8 +1,8 @@
 # Machi Metrics
 
-Static historical visualizations of existing-condominium transactions in Tokyo's 23 wards and Osaka City's 24 wards. The interface shows one market at a time and supports quarter, ward, nearest-station, floor-area, station-walk, and building-age filters.
+Static historical visualizations of existing-condominium transactions across all 47 Japanese prefectures. The interface shows one prefecture at a time and supports quarter, municipality, nearest-station, floor-area, station-walk, and building-age filters.
 
-The committed dataset contains 311,684 official records from 2005 through 2025. Tokyo contains 248,615 records and Osaka contains 63,069 records. Location labels are bilingual; the rest of the interface is English.
+The committed dataset contains official records from 2005 through 2025, partitioned by prefecture and year. Prefecture and municipality labels are bilingual where official English municipality metadata is available; the rest of the interface is English.
 
 ## Data
 
@@ -32,21 +32,23 @@ python3 scripts/check_site.py site
 
 ## Rebuild from official exports
 
-Download the Tokyo and Osaka prefecture CSV ZIP exports from MLIT, then run:
+Download the 47 prefecture CSV ZIP exports and bilingual municipality metadata from MLIT, then run:
 
 ```bash
 python3 scripts/build_data.py \
-  --csv /path/to/tokyo.zip \
-  --csv /path/to/osaka.zip \
+  --csv /path/to/prefecture-01.zip \
+  --csv /path/to/prefecture-02.zip \
+  --csv /path/to/the-other-prefecture-exports.zip \
+  --municipality-names /path/to/municipalities.json \
   --stations /path/to/N02-24_GML.zip \
   --output site/data
 ```
 
-The importer keeps Tokyo's 23 ward codes and Osaka City's 24 ward codes, rejects other property categories, validates prices and areas, then replaces `site/data` only after a complete build succeeds.
+The importer routes municipality codes to all 47 prefectures, rejects other property categories, validates prices and areas, then replaces `site/data` only after a complete build succeeds.
 
 ## Monthly refresh
 
-The Pages workflow runs on pushes to `main`, manual dispatch, and monthly at 03:23 JST on the sixth day. Scheduled and manual runs replace the prior two years from the [MLIT API](https://www.reinfolib.mlit.go.jp/help/apiManual/xit001/) when the repository has an Actions secret named `MLIT_API_KEY`.
+The Pages workflow runs on pushes to `main`, manual dispatch, and monthly at 03:23 JST on the sixth day. Scheduled and manual runs replace the prior two years from the [MLIT API](https://www.reinfolib.mlit.go.jp/help/apiManual/xit001/) using one prefecture request per quarter when the repository has an Actions secret named `MLIT_API_KEY`.
 
 1. Register for an MLIT API key.
 2. In the GitHub repository, open **Settings → Secrets and variables → Actions**.

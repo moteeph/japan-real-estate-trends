@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Historical condominium transaction trends for Tokyo and Osaka from official MLIT data.">
+    <meta name="description" content="Historical condominium transaction trends across all 47 Japanese prefectures from official MLIT data.">
     <title>Machi Metrics — Japan condominium trends</title>
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://tile.openstreetmap.org">
@@ -19,7 +19,7 @@
         <div>
           <h1 id="page-title">Condominium price trends</h1>
         </div>
-        <p class="hero-copy">Explore existing-condominium transactions in Tokyo / 東京 and Osaka / 大阪.</p>
+        <p class="hero-copy">Explore existing-condominium transactions across Japan’s 47 prefectures / 日本全国47都道府県.</p>
       </section>
 
       <section class="filter-shell" aria-labelledby="filter-title">
@@ -29,11 +29,11 @@
         </div>
         <form id="filters" class="filters" aria-describedby="filter-help">
           <label>
-            <span>Region</span>
+            <span>Prefecture</span>
             <select id="region-select" name="region"></select>
           </label>
           <label>
-            <span>Ward</span>
+            <span>Municipality</span>
             <select id="municipality-select" name="municipality"></select>
           </label>
           <label>
@@ -115,8 +115,8 @@
 
       <section class="panel ranking-panel">
         <div class="panel-heading">
-          <h2>Ward ranking</h2>
-          <p>Median price per square metre inside the active region</p>
+          <h2>Municipality ranking</h2>
+          <p>Median price per square metre inside the active prefecture</p>
         </div>
         <div id="ward-ranking"></div>
       </section>

@@ -6,6 +6,12 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.prefectures import PREFECTURES
+
 
 REQUIRED_FILES = (
     "index.html",
@@ -60,7 +66,7 @@ def check_site(site):
         if not isinstance(regions, dict):
             errors.append("manifest regions must be an object")
         else:
-            for required_region in ("tokyo", "osaka"):
+            for required_region in PREFECTURES:
                 if required_region not in regions:
                     errors.append("manifest is missing region: {}".format(required_region))
             for region, details in regions.items():
