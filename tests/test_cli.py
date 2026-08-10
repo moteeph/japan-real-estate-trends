@@ -12,11 +12,11 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).parents[1]
 
-from scripts.build_data import _existing_records, _from_api
+from scripts.build_data import _existing_records, _from_api, _merge_replacement_records
 
 
 class BuildDataCliTests(unittest.TestCase):
-    def test_api_refresh_requests_each_prefecture_once_per_quarter(self):
+    def test_api_refresh_stops_at_latest_released_quarter(self):
         calls = []
 
         def fake_fetch(_api_key, year, quarter, **scope):
@@ -34,13 +34,37 @@ class BuildDataCliTests(unittest.TestCase):
                 with patch("scripts.build_data.fetch_transactions", fake_fetch):
                     rows = _from_api(
                         args,
-                        datetime(2025, 1, 15, tzinfo=timezone.utc),
+                        datetime(2025, 8, 15, tzinfo=timezone.utc),
                     )
 
         self.assertEqual(rows, [])
         self.assertEqual(len(calls), 47)
         self.assertEqual(calls[0], (2025, 1, {"area": "01"}))
         self.assertEqual(calls[-1], (2025, 1, {"area": "47"}))
+
+    def test_api_refresh_does_not_request_current_year_in_january(self):
+        calls = []
+
+        def fake_fetch(_api_key, year, quarter, **scope):
+            calls.append((year, quarter, scope))
+            return []
+
+        with tempfile.TemporaryDirectory() as directory:
+            args = SimpleNamespace(
+                api_key_env="NATIONWIDE_TEST_KEY",
+                start_year=2024,
+                end_year=2025,
+                output=Path(directory) / "data",
+            )
+            with patch.dict(os.environ, {"NATIONWIDE_TEST_KEY": "secret"}):
+                with patch("scripts.build_data.fetch_transactions", fake_fetch):
+                    _from_api(
+                        args,
+                        datetime(2025, 1, 15, tzinfo=timezone.utc),
+                    )
+
+        self.assertEqual(len(calls), 47 * 3)
+        self.assertEqual(calls[-1], (2024, 3, {"area": "47"}))
 
     def test_reads_compact_existing_partitions_for_incremental_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -130,11 +154,32 @@ class BuildDataCliTests(unittest.TestCase):
                 with patch("scripts.build_data.fetch_transactions", fake_fetch):
                     rows = _from_api(
                         args,
-                        datetime(2025, 1, 15, tzinfo=timezone.utc),
+                        datetime(2025, 8, 15, tzinfo=timezone.utc),
                     )
 
         self.assertEqual(rows[0]["municipality_en"], "Chiyoda Ward")
         self.assertEqual(rows[0]["municipality_ja"], "千代田区")
+
+    def test_incremental_csv_replaces_only_matching_period_and_prefecture(self):
+        existing = [
+            {"municipality_code": "13101", "period": "2026Q1", "price": 1},
+            {"municipality_code": "13101", "period": "2025Q4", "price": 2},
+            {"municipality_code": "27102", "period": "2026Q1", "price": 3},
+        ]
+        incoming = [
+            {"municipality_code": "13101", "period": "2026Q1", "price": 4}
+        ]
+
+        rows = _merge_replacement_records(existing, incoming)
+
+        self.assertEqual(
+            rows,
+            [
+                {"municipality_code": "13101", "period": "2025Q4", "price": 2},
+                {"municipality_code": "27102", "period": "2026Q1", "price": 3},
+                {"municipality_code": "13101", "period": "2026Q1", "price": 4},
+            ],
+        )
 
     def test_applies_bilingual_municipality_names_to_csv_build(self):
         with tempfile.TemporaryDirectory() as directory:

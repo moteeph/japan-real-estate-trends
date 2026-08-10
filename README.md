@@ -2,7 +2,7 @@
 
 Static historical visualizations of existing-condominium transactions across all 47 Japanese prefectures. The interface shows one prefecture at a time and supports quarter, municipality, nearest-station, floor-area, station-walk, and building-age filters.
 
-The committed dataset contains official records from 2005 through 2025, partitioned by prefecture and year. Prefecture and municipality labels are bilingual where official English municipality metadata is available; the rest of the interface is English.
+The committed dataset contains official records from 2005 through 2026 Q1, partitioned by prefecture and year. Prefecture and municipality labels are bilingual where official English municipality metadata is available; the rest of the interface is English.
 
 ## Data
 
@@ -46,9 +46,11 @@ python3 scripts/build_data.py \
 
 The importer routes municipality codes to all 47 prefectures, rejects other property categories, validates prices and areas, then replaces `site/data` only after a complete build succeeds.
 
+To add quarterly exports to an existing historical build, pass `--merge-existing`. Only the prefecture-quarter slices present in the imports are replaced; all other committed periods are preserved.
+
 ## Monthly refresh
 
-The Pages workflow runs on pushes to `main`, manual dispatch, and monthly at 03:23 JST on the sixth day. Scheduled and manual runs replace the prior two years from the [MLIT API](https://www.reinfolib.mlit.go.jp/help/apiManual/xit001/) using one prefecture request per quarter when the repository has an Actions secret named `MLIT_API_KEY`.
+The Pages workflow runs on pushes to `main`, manual dispatch, and monthly at 03:23 JST on the sixth day. Scheduled and manual runs replace the prior two years through the latest expected MLIT release from the [MLIT API](https://www.reinfolib.mlit.go.jp/help/apiManual/xit001/), using one prefecture request per quarter. These refresh runs require an Actions secret named `MLIT_API_KEY`; a missing key fails the job instead of deploying stale data.
 
 1. Register for an MLIT API key.
 2. In the GitHub repository, open **Settings → Secrets and variables → Actions**.

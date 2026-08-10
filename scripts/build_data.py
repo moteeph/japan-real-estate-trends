@@ -51,6 +51,14 @@ def _arguments():
     )
     parser.add_argument("--start-year", type=int)
     parser.add_argument("--end-year", type=int)
+    parser.add_argument(
+        "--merge-existing",
+        action="store_true",
+        help=(
+            "with --csv, preserve existing records outside each imported "
+            "prefecture-quarter"
+        ),
+    )
     return parser.parse_args()
 
 
@@ -130,6 +138,39 @@ def _municipality_names(path):
     return payload
 
 
+def _replacement_scope(record):
+    municipality_code = str(record.get("municipality_code", ""))
+    year = record.get("year")
+    quarter = record.get("quarter")
+    if year is None or quarter is None:
+        period = str(record.get("period", ""))
+        if len(period) == 6 and period[4] == "Q":
+            year, quarter = period[:4], period[5]
+    if len(municipality_code) < 2 or year is None or quarter is None:
+        return None
+    return municipality_code[:2], int(year), int(quarter)
+
+
+def _merge_replacement_records(existing, incoming):
+    """Replace only prefecture-quarter slices present in an import."""
+
+    replacement_scopes = {
+        scope for row in incoming if (scope := _replacement_scope(row)) is not None
+    }
+    preserved = [
+        row for row in existing if _replacement_scope(row) not in replacement_scopes
+    ]
+    return preserved + incoming
+
+
+def _latest_released_period(now):
+    """Return the latest quarter expected in MLIT's quarterly publication cycle."""
+
+    month_index = now.year * 12 + now.month - 1 - 6
+    year, zero_based_month = divmod(month_index, 12)
+    return year, zero_based_month // 3 + 1
+
+
 def _from_api(args, now):
     api_key = os.environ.get(args.api_key_env, "")
     if not api_key:
@@ -137,6 +178,8 @@ def _from_api(args, now):
 
     start_year = args.start_year or now.year - 1
     end_year = args.end_year or now.year
+    latest_year, latest_quarter = _latest_released_period(now)
+    end_year = min(end_year, latest_year)
     codes = sorted(details["code"] for details in PREFECTURES.values())
     municipality_names = _existing_municipality_names(args.output)
     records = [
@@ -147,8 +190,8 @@ def _from_api(args, now):
 
     for year in range(start_year, end_year + 1):
         max_quarter = 4
-        if year == now.year:
-            max_quarter = (now.month - 1) // 3 + 1
+        if year == latest_year:
+            max_quarter = latest_quarter
         for quarter in range(1, max_quarter + 1):
             for area in codes:
                 records.extend(
@@ -173,11 +216,21 @@ def main():
     municipality_names = _municipality_names(args.municipality_names)
 
     if args.csv:
-        records = []
+        existing = _existing_records(args.output) if args.merge_existing else []
+        if args.merge_existing:
+            existing_names = _existing_municipality_names(args.output)
+            existing_names.update(municipality_names)
+            municipality_names = existing_names
+        incoming = []
         for source in args.csv:
-            records.extend(
+            incoming.extend(
                 _normalized(read_csv_records(source), municipality_names)
             )
+        records = (
+            _merge_replacement_records(existing, incoming)
+            if args.merge_existing
+            else incoming
+        )
     else:
         records = _from_api(args, now)
 

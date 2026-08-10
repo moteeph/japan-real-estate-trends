@@ -45,7 +45,7 @@ jobs:
             "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-24/N02-24_GML.zip"
 
       - name: Refresh recent MLIT transactions
-        if: ${{ github.event_name != 'push' && env.MLIT_API_KEY != '' }}
+        if: ${{ github.event_name != 'push' }}
         run: |
           python scripts/build_data.py \
             --api-key-env MLIT_API_KEY \
