@@ -1,3 +1,9 @@
+export const DEFAULT_FILTER_RANGES = Object.freeze({
+  area: Object.freeze([20, 80]),
+  walk: Object.freeze([0, 15]),
+  age: Object.freeze([0, 20]),
+});
+
 const BUCKETS = {
   walk_minutes: [
     [0, 5, "0–5 min"],
@@ -34,6 +40,14 @@ export function median(values) {
   const middle = Math.floor(sorted.length / 2);
   if (sorted.length % 2) return sorted[middle];
   return (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+export function parseFilterNumber(raw, enabled = true) {
+  if (!enabled || raw == null) return null;
+  const text = String(raw).trim();
+  if (!text) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
 }
 
 export function numericExtent(rows, field, fallback = [0, 0]) {

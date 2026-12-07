@@ -113,4 +113,19 @@ test("application shell exposes the complete filter and visualization contract",
   for (const id of requiredIds) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
+  const expectedDefaults = [
+    ["area-min", "20"],
+    ["area-max", "80"],
+    ["walk-min", "0"],
+    ["walk-max", "15"],
+    ["age-min", "0"],
+    ["age-max", "20"],
+  ];
+  for (const [id, value] of expectedDefaults) {
+    assert.match(
+      html,
+      new RegExp(`<input[^>]*id=["']${id}["'][^>]*value=["']${value}["']`),
+      `#${id} should default to ${value}`,
+    );
+  }
 });

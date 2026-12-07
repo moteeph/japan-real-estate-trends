@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DEFAULT_FILTER_RANGES,
   bucketSeries,
   filterRows,
   median,
   numericExtent,
+  parseFilterNumber,
   quarterlySeries,
   stationAggregates,
   summarize,
@@ -57,13 +59,30 @@ const DEFAULT_FILTERS = {
   periodEnd: "2024Q4",
   municipality: "all",
   station: "all",
-  areaMin: 25,
-  areaMax: 70,
-  walkMin: 0,
-  walkMax: 15,
-  ageMin: 0,
-  ageMax: 30,
+  areaMin: DEFAULT_FILTER_RANGES.area[0],
+  areaMax: DEFAULT_FILTER_RANGES.area[1],
+  walkMin: DEFAULT_FILTER_RANGES.walk[0],
+  walkMax: DEFAULT_FILTER_RANGES.walk[1],
+  ageMin: DEFAULT_FILTER_RANGES.age[0],
+  ageMax: DEFAULT_FILTER_RANGES.age[1],
 };
+
+
+test("default filter ranges match configured property defaults", () => {
+  assert.deepEqual(DEFAULT_FILTER_RANGES, {
+    area: [20, 80],
+    walk: [0, 15],
+    age: [0, 20],
+  });
+});
+
+test("parseFilterNumber preserves zero and treats blank inputs as null", () => {
+  assert.equal(parseFilterNumber("0"), 0);
+  assert.equal(parseFilterNumber("20"), 20);
+  assert.equal(parseFilterNumber(""), null);
+  assert.equal(parseFilterNumber("   "), null);
+  assert.equal(parseFilterNumber("15", false), null);
+});
 
 
 test("median returns the middle of sorted numeric values", () => {

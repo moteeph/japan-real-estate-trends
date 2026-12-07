@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./leaflet.css">
     <link rel="stylesheet" href="./styles.css?v=4">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-    <script type="module" src="./js/app.js?v=5"></script>
+    <script type="module" src="./js/app.js?v=6"></script>
   </head>
   <body>
     <a class="skip-link" href="#workspace">Skip to analysis</a>
@@ -51,25 +51,25 @@
           <fieldset>
             <legend>Floor area (m²)</legend>
             <div class="range-pair">
-              <label><span class="sr-only">Minimum floor area</span><input id="area-min" name="areaMin" type="number" min="0" step="5"></label>
+              <label><span class="sr-only">Minimum floor area</span><input id="area-min" name="areaMin" type="number" min="0" step="5" value="20"></label>
               <span>to</span>
-              <label><span class="sr-only">Maximum floor area</span><input id="area-max" name="areaMax" type="number" min="0" step="5"></label>
+              <label><span class="sr-only">Maximum floor area</span><input id="area-max" name="areaMax" type="number" min="0" step="5" value="80"></label>
             </div>
           </fieldset>
           <fieldset class="walk-control">
             <legend>Station walk (min)</legend>
             <div class="range-pair">
-              <label><span class="sr-only">Minimum station walk</span><input id="walk-min" name="walkMin" type="number" min="0" step="1"></label>
+              <label><span class="sr-only">Minimum station walk</span><input id="walk-min" name="walkMin" type="number" min="0" step="1" value="0"></label>
               <span>to</span>
-              <label><span class="sr-only">Maximum station walk</span><input id="walk-max" name="walkMax" type="number" min="0" step="1"></label>
+              <label><span class="sr-only">Maximum station walk</span><input id="walk-max" name="walkMax" type="number" min="0" step="1" value="15"></label>
             </div>
           </fieldset>
           <fieldset class="age-control">
             <legend>Building age (years)</legend>
             <div class="range-pair">
-              <label><span class="sr-only">Minimum building age</span><input id="age-min" name="ageMin" type="number" min="0" step="1"></label>
+              <label><span class="sr-only">Minimum building age</span><input id="age-min" name="ageMin" type="number" min="0" step="1" value="0"></label>
               <span>to</span>
-              <label><span class="sr-only">Maximum building age</span><input id="age-max" name="ageMax" type="number" min="0" step="1"></label>
+              <label><span class="sr-only">Maximum building age</span><input id="age-max" name="ageMax" type="number" min="0" step="1" value="20"></label>
             </div>
           </fieldset>
         </form>

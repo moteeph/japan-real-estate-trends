@@ -1,12 +1,13 @@
 import {
+  DEFAULT_FILTER_RANGES,
   bucketSeries,
   filterRows,
-  numericExtent,
+  parseFilterNumber,
   quarterlySeries,
   stationAggregates,
   summarize,
   wardRanking,
-} from "./analytics.js";
+} from "./analytics.js?v=2";
 import { loadManifest, loadRegion, orderedRegions } from "./data.js";
 import {
   chartSummary,
@@ -103,9 +104,9 @@ function configureControls() {
     ...stations.map((station) => option(station, station)),
   );
   periodOptions(state.rows);
-  setNumberRange("area", numericExtent(state.rows, "area_sqm"));
-  setNumberRange("walk", numericExtent(state.rows, "walk_minutes"));
-  setNumberRange("age", numericExtent(state.rows, "building_age"));
+  setNumberRange("area", DEFAULT_FILTER_RANGES.area);
+  setNumberRange("walk", DEFAULT_FILTER_RANGES.walk);
+  setNumberRange("age", DEFAULT_FILTER_RANGES.age);
 
   for (const node of document.querySelectorAll(".walk-control, .walk-panel")) {
     node.hidden = !details.has_walk_data;
@@ -118,9 +119,7 @@ function configureControls() {
 
 
 function numberValue(id, enabled = true) {
-  if (!enabled) return null;
-  const value = Number(elements[id].value);
-  return Number.isFinite(value) ? value : null;
+  return parseFilterNumber(elements[id].value, enabled);
 }
 
 
