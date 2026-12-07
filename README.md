@@ -2,7 +2,7 @@
 
 Static historical visualizations of existing-condominium transactions across all 47 Japanese prefectures. The interface shows one prefecture at a time and supports quarter, municipality, nearest-station, floor-area, station-walk, and building-age filters.
 
-The committed dataset contains official records from 2005 through 2026 Q1, partitioned by prefecture and year. Prefecture and municipality labels are bilingual where official English municipality metadata is available; the rest of the interface is English.
+The committed dataset contains official records from 2005 through 2026 Q2, partitioned by prefecture and year. Prefecture and municipality labels are bilingual where official English municipality metadata is available; the rest of the interface is English.
 
 ## Data
 
